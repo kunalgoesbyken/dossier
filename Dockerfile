@@ -25,7 +25,7 @@ RUN pip install "selfgraph[kuzu] @ git+https://github.com/hydra-db/selfgraph@ab2
       -r requirements.txt -r requirements-app.txt
 
 RUN mkdir -p /opt/models && \
-    python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); import tiktoken; tiktoken.get_encoding('cl100k_base')" && \
+    python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); from fastembed.rerank.cross_encoder import TextCrossEncoder; TextCrossEncoder('Xenova/ms-marco-MiniLM-L-6-v2'); import tiktoken; tiktoken.get_encoding('cl100k_base')" && \
     chown -R 1000:1000 /opt/models
 
 COPY bench ./bench
@@ -34,6 +34,10 @@ COPY scripts ./scripts
 COPY web ./web
 COPY results ./results
 COPY Makefile ./
+
+RUN mkdir -p data/mhrag && \
+    curl -fsSL -o data/mhrag/MultiHopRAG.json https://huggingface.co/datasets/yixuantt/MultiHopRAG/resolve/main/MultiHopRAG.json && \
+    curl -fsSL -o data/mhrag/corpus.json https://huggingface.co/datasets/yixuantt/MultiHopRAG/resolve/main/corpus.json
 
 RUN sed -i 's/\r$//' scripts/serve.sh && chmod +x scripts/serve.sh && \
     chown -R 1000:1000 /app /var/cache/slatedb /tmp/graph
