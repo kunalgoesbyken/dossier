@@ -208,7 +208,90 @@
      "one_date_em": 0.3763
     }
    ]
+  },
+  {
+   "name": "MultiHop-RAG",
+   "split": "eval-only file, 40 pilot questions excluded",
+   "n": 2516,
+   "arms": [
+    {
+     "arm": "Plain vector RAG",
+     "key": "A",
+     "n": 2516,
+     "accuracy": 0.473,
+     "ci_low": 0.4539,
+     "ci_high": 0.4928,
+     "ctx_tokens": 1490.2,
+     "cost_per_q": 0.002639,
+     "cost_per_q_with_ingest": 0.002639,
+     "latency_p50_ms": 682,
+     "latency_p95_ms": 2978,
+     "abstain": 0.6133
+    },
+    {
+     "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
+     "key": "B",
+     "n": 2516,
+     "accuracy": 0.5179,
+     "ci_low": 0.4984,
+     "ci_high": 0.5382,
+     "ctx_tokens": 1484.2,
+     "cost_per_q": 0.002611,
+     "cost_per_q_with_ingest": 0.002611,
+     "latency_p50_ms": 2802,
+     "latency_p95_ms": 6164,
+     "abstain": 0.5517
+    },
+    {
+     "arm": "Hybrid + rerank, 4,000-token context",
+     "key": "B4k",
+     "n": 2516,
+     "accuracy": 0.6272,
+     "ci_low": 0.6089,
+     "ci_high": 0.6463,
+     "ctx_tokens": 3988.3,
+     "cost_per_q": 0.006583,
+     "cost_per_q_with_ingest": 0.006583,
+     "latency_p50_ms": 2793,
+     "latency_p95_ms": 3159,
+     "abstain": 0.438
+    },
+    {
+     "arm": "Graph facts only",
+     "key": "D",
+     "n": 2516,
+     "accuracy": 0.5608,
+     "ci_low": 0.5421,
+     "ci_high": 0.5799,
+     "ctx_tokens": 1118.2,
+     "cost_per_q": 0.00289,
+     "cost_per_q_with_ingest": 0.005211,
+     "latency_p50_ms": 1720,
+     "latency_p95_ms": 5569,
+     "abstain": 0.44
+    }
+   ],
+   "tests": [
+    {
+     "vs": "A",
+     "only_graph": 417,
+     "only_baseline": 196,
+     "p": 2.597701707894135e-19
+    },
+    {
+     "vs": "B",
+     "only_graph": 373,
+     "only_baseline": 265,
+     "p": 2.1796730351922372e-05
+    },
+    {
+     "vs": "B4k",
+     "only_graph": 238,
+     "only_baseline": 405,
+     "p": 4.616836438043453e-11
+    }
+   ]
   }
  ],
- "updated": "2026-12-14 20:43 India Standard Time"
+ "updated": "2026-12-15 01:00 India Standard Time"
 }

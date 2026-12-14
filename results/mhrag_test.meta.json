@@ -1,0 +1,28 @@
+{
+ "set": "test",
+ "n": 2516,
+ "articles": 609,
+ "model": "claude-haiku-5-5",
+ "prompts": {
+  "extract": "e006e1327c4ba7cf",
+  "parse": "9ceb60388a88b3eb"
+ },
+ "graph": {
+  "store": "hydradb",
+  "t_extract": 12.4,
+  "t_ingest": 158.5,
+  "ingest": {
+   "articles": 609,
+   "failed": [],
+   "entities": 5850,
+   "events": 3886,
+   "relations": 18340,
+   "quote_missing": 593,
+   "bad_dates": 0
+  },
+  "extract_in": 2471527,
+  "extract_out": 673877,
+  "extract_cost": 5.840911999999999,
+  "extract_failures": []
+ }
+}

@@ -48,5 +48,55 @@
    "baseline_answer": "Minister of Finance (effectively)",
    "graph_answer": "Minister of Finance"
   }
+ ],
+ "media": [
+  {
+   "question": "Which company, according to articles from TechCrunch and The Age, not only invested billions to secure its position as the default search engine but is also accused of manipulating search results for ad revenue maximization and harming news publishers' revenues through anticompetitive practices?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Google"
+  },
+  {
+   "question": "Did the article from Music Business Worldwide about \"I\u00f1igo Quintero's Si No Est\u00e1s\" reaching the top of Spotify's Global Top 50 and the article from Music Business Worldwide discussing Capitol Music Group's status as the top-performing label both indicate a leading position in their respective music industry categories?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Yes"
+  },
+  {
+   "question": "Which company, known for creating a Prime-themed sale day according to Wired, also offers a two-pack of USB-C-to-USB-C cables for purchase as reported by Polygon, has a dominant position in the e-reader space with its Kindle lineup as mentioned by The Verge, and is considered a life-changing opportunity for sellers by Cnbc | World Business News Leader?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Amazon"
+  },
+  {
+   "question": "Does the Sporting News article on the Marshall Thundering Herd indicate a change in the starting quarterback position similar to the change discussed in the Sporting News article regarding SMU's quarterback position?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Yes"
+  },
+  {
+   "question": "What company, according to TechCrunch, claims to have developed a generative AI model with superior architecture while also spending billions to secure its position as the default search engine and is accused of harming news publishers\u2019 revenues through anticompetitive practices?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Google"
+  },
+  {
+   "question": "Does 'The Guardian' article about the 'Everton team' suggest they are in a better position in the Premier League compared to 'Bayern Munich' as discussed in another 'The Guardian' article, based on their respective league standings and points?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "No"
+  },
+  {
+   "question": "After TechCrunch reported on October 31, 2023, that Google paid billions to secure its default search engine position, and then on December 15, 2023, reported a class action antitrust suit against Google by a news publisher, was the news source's portrayal of Google's competitive practices consistent?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "Yes"
+  },
+  {
+   "question": "Does the article from The Verge suggest that Alameda Research was not involved in manipulating FTX's balance sheet, while the article from Cnbc | World Business News Leader indicates Sam Bankman-Fried's intentions regarding the composition of FTX's board, and are these claims about different aspects of FTX's corporate governance?",
+   "as_of": null,
+   "baseline_answer": "Insufficient information.",
+   "graph_answer": "No"
+  }
  ]
 }

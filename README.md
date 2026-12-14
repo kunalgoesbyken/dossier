@@ -67,7 +67,18 @@ A missed record is the costly error in screening: a role the documents or pages 
 - Graph facts alone score 47.3%, a tie with Dossier (p = 1.0). The linked page is kept because it lets the answer quote a full sentence, not because it scores higher.
 - The graph build (one LLM pass over every page) cost $21.16. The "with the graph build" figure spreads it over the 3,078 questions.
 
-The full table, p95 latencies, token counts and the MultiHop-RAG adverse-media run are in [`results/REPORT.md`](results/REPORT.md), written by `python -m bench.report` from the per-question rows.
+**Secondary: MultiHop-RAG adverse-media questions** (news articles, 2,516 questions, no official split, same LLM):
+
+| Method | Accuracy (95% range) | Context tokens | Cost per question |
+|---|---|---|---|
+| Plain vector RAG | 47.3% (45.4 to 49.3) | 1,490 | $0.0026 |
+| Hybrid + rerank, same context budget | 51.8% (49.8 to 53.8) | 1,484 | $0.0026 |
+| **Dossier: graph facts only** | **56.1% (54.2 to 58.0)** | 1,118 | $0.0029 |
+| Hybrid + rerank, 4,000-token context | 62.7% (60.9 to 64.6) | 3,988 | $0.0066 |
+
+Dossier beats both baselines at the same context budget (p = 2.6e-19 against vector, p = 2.2e-5 against hybrid). It loses to a hybrid that is given almost four times as much context (p = 4.6e-11), which is why we call this run secondary and lead with TimeQA. Dossier is far ahead on time questions (35.1% against 16.2% for the hybrid at the same budget) and behind on inference questions.
+
+The full table, p95 latencies, token counts and the MultiHop-RAG run are in [`results/REPORT.md`](results/REPORT.md), written by `python -m bench.report` from the per-question rows.
 
 ## How it works
 

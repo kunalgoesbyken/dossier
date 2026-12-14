@@ -1,0 +1,7 @@
+A: n=2516 acc=0.473 [0.454,0.493] lenient=0.474 inference=0.805 comparison=0.238 temporal=0.089 null=0.993 abstain=0.61 ctx=1490 p50=0.68s $/q=0.00264
+B: n=2516 acc=0.518 [0.498,0.538] lenient=0.519 inference=0.758 comparison=0.370 temporal=0.162 null=0.983 abstain=0.55 ctx=1484 p50=2.80s $/q=0.00261
+B4k: n=2516 acc=0.627 [0.609,0.646] lenient=0.630 inference=0.876 comparison=0.527 temporal=0.239 null=0.993 abstain=0.44 ctx=3988 p50=2.79s $/q=0.00658
+D: n=2516 acc=0.561 [0.542,0.580] lenient=0.562 inference=0.728 comparison=0.394 temporal=0.351 null=0.997 abstain=0.44 ctx=1118 p50=1.72s $/q=0.00289
+D vs A: only D right 417, only A right 196, McNemar p=0.0000
+D vs B: only D right 373, only B right 265, McNemar p=0.0000
+D vs B4k: only D right 238, only B4k right 405, McNemar p=0.0000

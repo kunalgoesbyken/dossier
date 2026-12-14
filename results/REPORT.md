@@ -38,3 +38,27 @@ For KYC the costly error is a missed record: saying no role was found when the p
 
 Answerable: 2613, unanswerable: 465, one-date: 1411. The one-date split is a regular expression on the question text, applied after the run.
 
+## MultiHop-RAG (eval-only file, 40 pilot questions excluded, n=2516)
+
+| Arm | Accuracy | 95% CI | Context tokens | $ / question | $ / question incl. graph build | p50 / p95 latency |
+|---|---|---|---|---|---|---|
+| Plain vector RAG | 47.3% | 45.4% to 49.3% | 1490 | $0.00264 | $0.00264 | 682 / 2978 ms |
+| Hybrid + rerank (BM25 + dense + cross-encoder) | 51.8% | 49.8% to 53.8% | 1484 | $0.00261 | $0.00261 | 2802 / 6164 ms |
+| Hybrid + rerank, 4,000-token context | 62.7% | 60.9% to 64.6% | 3988 | $0.00658 | $0.00658 | 2793 / 3159 ms |
+| Graph facts only | 56.1% | 54.2% to 58.0% | 1118 | $0.00289 | $0.00521 | 1720 / 5569 ms |
+
+| Paired test | Only graph right | Only baseline right | McNemar p |
+|---|---|---|---|
+| Graph vs Plain vector RAG | 417 | 196 | 2.6e-19 |
+| Graph vs Hybrid + rerank (BM25 + dense + cross-encoder) | 373 | 265 | 2.2e-05 |
+| Graph vs Hybrid + rerank, 4,000-token context | 238 | 405 | 4.6e-11 |
+
+Graph build: store `hydradb`, extraction $5.84 (2,471,527 in / 673,877 out tokens), extract 12.4 s, ingest 158.5 s, failures 0.
+
+| Arm | inference | comparison | temporal | null |
+|---|---|---|---|---|
+| Plain vector RAG | 80.5% | 23.8% | 8.9% | 99.3% |
+| Hybrid + rerank (BM25 + dense + cross-encoder) | 75.8% | 37.0% | 16.2% | 98.3% |
+| Hybrid + rerank, 4,000-token context | 87.6% | 52.7% | 23.9% | 99.3% |
+| Graph facts only | 72.8% | 39.4% | 35.1% | 99.7% |
+
