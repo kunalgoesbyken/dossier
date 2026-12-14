@@ -102,7 +102,7 @@ def new_case(subject):
             case_id = "".join(secrets.choice(ALPHABET) for _ in range(ID_LENGTH))
             if case_id not in _cases:
                 break
-    key = case_id[:KEY_LENGTH]
+    key = "".join(secrets.choice(ALPHABET) for _ in range(KEY_LENGTH))
     return {
         "id": case_id,
         "key": key,
