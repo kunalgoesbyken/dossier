@@ -28,7 +28,6 @@ RETRIES = 3
 RETRY_STATUS = (429, 500, 502, 503, 504)
 STOPS = {"STOP": "end_turn", "MAX_TOKENS": "max_tokens"}
 EXTRACT_TIMEOUT = 120
-LOOKED_FOR_TIMEOUT = 1.5
 MAX_TITLE, MAX_SOURCE = 200, 40000
 
 def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
@@ -109,15 +108,6 @@ async def _graph_path(g, a, b):
         return []
     return [_enode(r.start)] + [_enode(s.entity) for s in r.steps] if r.found else []
 
-async def _looked_for(g, question, pq):
-    terms = [x.strip() for x in (pq.get("entity"), pq.get("relation")) if isinstance(x, str) and x.strip()]
-    try:
-        rep = await asyncio.wait_for(g.check_answerable(question, terms=terms or None), LOOKED_FOR_TIMEOUT)
-    except Exception as e:
-        log.warning("check_answerable skipped: %r", e)
-        return None
-    return dict(verdict=rep.verdict, missing=list(rep.missing), terms=[dict(term=x.term, status=x.status) for x in rep.terms])
-
 def _check(text, limit, kind, as_of):
     if not isinstance(text, str) or not text.strip() or len(text) > limit: raise ValueError("bad text")
     if kind not in ("role", "media"): raise ValueError("bad kind")
@@ -135,8 +125,7 @@ def ask(question, kind, as_of=None):
         if len(res) < 4:
             i, o, c = _usage(pu)
             reason = {"entity_not_found": "No one by that name is in the graph.", "no_overlap": "The graph has no record that covers that date."}.get(res[2], "The graph has no record that answers this.")
-            looked = _run(_looked_for(S["role"], question, pq))
-            return dict(answer=reason, abstained=True, path=[], graph_path=[], records=[], looked_for=looked, why=res[2], parse=pq,
+            return dict(answer=reason, abstained=True, path=[], graph_path=[], records=[], looked_for=None, why=res[2], parse=pq,
                         latency_ms=round((time.time() - t0) * 1000), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
         subj, shown, why, ctx = res
         ans, au = gemini(tq.ANSWER_SYSTEM, tq.answer_user(ctx, question), 60)
@@ -146,10 +135,10 @@ def ask(question, kind, as_of=None):
                  "to": {"id": str(t["object_id"]), "name": t["object"], "type": t["object_type"]}} for t in shown]
         ok = _verifier(S)
         recs = [_rec(ok, t, page or "") for t in shown]
-        gpath = _run(_graph_path(S["role"], subj.id, shown[0]["object_id"])) if shown else []
+        hit = next((t for t in shown if t["object"].lower() in ans.lower()), shown[0]) if shown else None
+        gpath = _run(_graph_path(S["role"], subj.id, hit["object_id"])) if hit else []
         ab = tq.is_abstain(ans)
-        looked = _run(_looked_for(S["role"], question, pq)) if ab else None
-        return dict(answer="The records found do not settle this for that date." if ab else ans, abstained=ab, path=path, graph_path=gpath, records=recs, looked_for=looked, why=why, parse=pq, context_tokens=ntok(ctx),
+        return dict(answer="The records found do not settle this for that date." if ab else ans, abstained=ab, path=path, graph_path=gpath, records=recs, looked_for=None, why=why, parse=pq, context_tokens=ntok(ctx),
                     latency_ms=round((time.time() - t0) * 1000), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
     ptxt, pu = gemini(mh.PARSE, question, 300)
     try: pq = mh.parse_json(ptxt)
@@ -282,21 +271,20 @@ async def _changes(S, name, since):
     g = S["role"]
     subj = await tq.resolve(g, name)
     if subj is None: raise LookupError(name)
-    d = await g.diff(since, entity=subj.id)
+    after = dt.datetime.fromisoformat(since.replace("Z", "+00:00"))
+    if after.tzinfo is None: after = after.replace(tzinfo=dt.timezone.utc)
+    nb = await g.neighbors(subj.id, depth=1, direction="out", limit=2000)
     cur = {t["id"]: t for t in await tq.tenures_of(g, subj)}
     ok = _verifier(S)
-    out = {}
-    for key, rels in (("added", d.relations_added), ("revised", d.relations_revised), ("retired", d.relations_retired)):
-        recs = []
-        for r in rels:
-            if r.type != "SUBJECT" or r.from_entity != subj.id: continue
-            t = cur.get(r.to_entity) or await _tenure(g, r.to_entity)
-            if t is None: continue
-            at = (r.invalidated_at or r.created_at) if key == "retired" else r.created_at
-            recs.append(dict(_rec(ok, t), tenure_id=str(r.to_entity), changed_at=at.isoformat()))
-        recs.sort(key=lambda x: x["changed_at"])
-        out[key] = recs
-    return dict(entity=_enode(subj), since=since, until=d.until.isoformat(), **out)
+    added = []
+    for r in nb.relations:
+        if r.type != "SUBJECT" or r.from_entity != subj.id or r.created_at <= after: continue
+        t = cur.get(r.to_entity) or await _tenure(g, r.to_entity)
+        if t is None: continue
+        added.append(dict(_rec(ok, t), tenure_id=str(r.to_entity), changed_at=r.created_at.isoformat()))
+    added.sort(key=lambda x: x["changed_at"])
+    until = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return dict(entity=_enode(subj), since=since, until=until, added=added, revised=[], retired=[])
 
 def changes(name, since):
     name = check_text(name, 200, "name")

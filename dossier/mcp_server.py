@@ -13,7 +13,7 @@ log = logging.getLogger("dossier")
 INSTRUCTIONS = (
     "Dossier answers know-your-customer questions with receipts. Every answer comes with the graph path, "
     "the dates and the exact source sentence, and each record says whether that sentence was found word for word "
-    "in its source (quote_verified). When it cannot answer it says so and reports what it looked for. "
+    "in its source (quote_verified). When it cannot answer it says so and gives the reason. "
     "Dates are ISO (YYYY-MM-DD). All tools are read-only."
 )
 FAILED = "The answer service failed. Try again."
@@ -76,7 +76,7 @@ def build_mcp(core):
 
     @mcp.tool()
     async def check_role(name: str, date: str) -> dict:
-        """What position or role did this person or organisation hold on a date? Returns the answer, the graph path, and the dated source sentences with quote_verified. If no record covers the date it abstains and reports what it looked for."""
+        """What position or role did this person or organisation hold on a date? Returns the answer, the graph path, and the dated source sentences with quote_verified. If no record covers the date it abstains and gives the reason in why."""
         return await guarded(role_on_date, core, name, date)
 
     @mcp.tool()
