@@ -56,6 +56,7 @@ jobs:
           docker exec bake sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = graph-node ] && kill -TERM ${p#/proc/}; done; true'
           for i in $(seq 1 60); do docker top bake -o comm | grep -q graph-node || break; sleep 1; done
           docker top bake -o comm | grep -q graph-node && echo "graph-node still running at commit" || echo "graph-node stopped cleanly"
+          docker exec bake find /tmp/hydradb/store -path '*_writer_leases*' -type f -delete
           docker stop -t 10 bake
           docker commit --change 'ENV DOSSIER_SKIP_LOAD=1' bake "$IMAGE:$GITHUB_SHA"
           docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:latest"
