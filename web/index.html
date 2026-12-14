@@ -20,8 +20,9 @@
     <a class="brand" href="#top">Dossier</a>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#ask">Ask</a></li>
-        <li><a href="#source">Add a source</a></li>
+        <li><a href="#ask">Screen</a></li>
+        <li><a href="#workflow">How teams use it</a></li>
+        <li><a href="#source">Monitor</a></li>
         <li><a href="#proof">Results</a></li>
         <li><a href="#agents">Agents</a></li>
       </ul>
@@ -34,7 +35,7 @@
 <section class="hero">
   <div class="container">
     <h1>Was this person in office that day?</h1>
-    <p class="lead">Dossier answers from dated facts and quotes the sentence it used.</p>
+    <p class="lead">PEP checks for KYC teams, with the dated sentence auditors ask for.</p>
 
     <form class="ask" id="ask" novalidate>
       <fieldset class="seg" id="kind">
@@ -61,7 +62,7 @@
     </form>
 
     <div class="tries">
-      <p class="label">Plain search often quotes the wrong year. Real test questions it missed:</p>
+      <p class="label">Real test questions where hybrid search failed:</p>
       <ul id="tries"></ul>
     </div>
   </div>
@@ -77,7 +78,6 @@
       <p class="label">Answer</p>
       <p class="answer-value" id="answer-value"></p>
       <p class="answer-why" id="answer-why" hidden></p>
-      <div class="looked" id="looked-for" hidden></div>
       <div class="proof-box" id="proof" hidden>
         <p class="label">Source</p>
         <div id="proof-body"></div>
@@ -86,7 +86,10 @@
         <p class="label" id="gpath-title">Path in the graph</p>
         <ol class="gpath" id="gpath" aria-labelledby="gpath-title"></ol>
       </div>
-      <div class="meter" id="meter"></div>
+      <div class="answer-foot">
+        <div class="meter" id="meter"></div>
+        <button class="btn btn--small" type="button" id="copy-case" hidden>Copy case note</button>
+      </div>
     </div>
     <section class="timeline" id="timeline" aria-labelledby="timeline-title" hidden>
       <h2 class="label" id="timeline-title">Every dated record for <span id="timeline-name"></span></h2>
@@ -117,11 +120,26 @@
   </article>
 </section>
 
+<section class="section workflow" id="workflow">
+  <div class="container">
+    <div class="section-head">
+      <h2>Where it fits in a KYC review</h2>
+      <p class="lead">Banks and fintechs must know if a customer holds or held public office, and prove what they knew on the day.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>Onboard</h3><p>Check the role a new customer or director held on the onboarding date.</p><a href="#ask">Run a check</a></li>
+      <li><h3>Monitor</h3><p>A filing or article arrives. Add it, and its dated roles join the graph.</p><a href="#source">Add a document</a></li>
+      <li><h3>Review</h3><p>At the periodic review, see only what the graph learned since the last check.</p><a href="#source">See what changed</a></li>
+      <li><h3>Audit</h3><p>Copy a case note with the answer, the quote, the source and when it was checked.</p><a href="#ask">Try it on an answer</a></li>
+    </ol>
+  </div>
+</section>
+
 <section class="section add-source" id="source">
   <div class="container">
     <div class="section-head">
-      <h2>Add a source</h2>
-      <p class="lead">Paste a page about someone’s roles. Dossier reads it and adds the facts to the graph.</p>
+      <h2>A new document arrives</h2>
+      <p class="lead">Paste a filing, article or profile. Dossier reads the dated roles and links them to the person.</p>
     </div>
     <form class="panel seams source-form" id="source-form" novalidate>
       <div class="source-fields">
@@ -180,7 +198,7 @@
   <article class="panel card">
     <header class="card-head">
       <div class="card-title-box">
-        <h2 class="card-title" id="changes-title" tabindex="-1">What changed</h2>
+        <h2 class="card-title" id="changes-title" tabindex="-1">What changed since the last check</h2>
         <p class="asked" id="changes-for"></p>
       </div>
       <button class="btn btn--small" type="button" id="changes-close">Close</button>
@@ -234,7 +252,7 @@
   <div class="container">
     <div>
       <a class="brand" href="#top">Dossier</a>
-      <p>KYC screening with receipts, built on HydraDB and SelfGraph for the Prove It hackathon.</p>
+      <p>PEP and adverse media checks with receipts, built on HydraDB and SelfGraph for the Prove It hackathon.</p>
     </div>
     <div>
       <p class="label">Project</p>

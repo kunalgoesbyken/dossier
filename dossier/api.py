@@ -1,4 +1,3 @@
-import importlib
 import logging
 import os
 import time
@@ -12,20 +11,17 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, BusyError, InputError, check_date, check_since, check_text, find_entity
+from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, MIN_QUESTION, BusyError, InputError, check_date, check_since, check_text, find_entity
+from dossier import core
 from dossier.mcp_server import build_mcp
 
 log = logging.getLogger("dossier")
 
-STUB = bool(os.environ.get("DOSSIER_STUB"))
-core = importlib.import_module("dossier.stub_core" if STUB else "dossier.core")
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 ASK_LIMIT = int(os.environ.get("DOSSIER_ASK_PER_MIN", "20"))
 MCP_LIMIT = int(os.environ.get("DOSSIER_MCP_PER_MIN", "60"))
 SOURCE_LIMIT = int(os.environ.get("DOSSIER_SOURCE_PER_MIN", "5"))
-MAX_TITLE = 200
-MAX_SOURCE = 40000
 MAX_SINCE = 40
 TRUST_PROXY = bool(os.environ.get("DOSSIER_TRUST_PROXY"))
 MAX_KEYS = 10000
@@ -174,7 +170,7 @@ def api_stats():
 
 @app.get("/api/health")
 def api_health():
-    return {"ok": True, "stub": STUB}
+    return {"ok": True}
 
 
 app.router.routes.extend(mcp_app.routes)

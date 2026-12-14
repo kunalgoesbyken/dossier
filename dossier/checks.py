@@ -2,6 +2,8 @@ from datetime import date, datetime, timezone
 
 MAX_QUESTION = 1000
 MAX_NAME = 200
+MAX_TITLE = 200
+MAX_SOURCE = 40000
 MIN_QUESTION = 3
 
 

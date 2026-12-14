@@ -28,11 +28,6 @@ const SAMPLE = {
   title: "John Bruton",
   text: "John Bruton served as Taoiseach from December 1994 to June 1997. In November 2009 he was appointed chairman of IFSC Ireland, the body that promotes the International Financial Services Centre in Dublin. From 2004 to 2009 he was the European Union Ambassador to the United States.",
 };
-const GROUPS = [
-  ["added", "Added"],
-  ["revised", "Revised"],
-  ["retired", "Retired"],
-];
 const STATUS_TEXT = {
   429: "Too many requests right now. Wait a minute, then try again.",
   502: "The reading service did not answer. Try again in a moment.",
@@ -40,7 +35,7 @@ const STATUS_TEXT = {
 const BAD_INPUT = "That input was not accepted. Check its length and try again.";
 const OFFLINE = "Could not reach the server. Check your connection and try again.";
 
-const state = { kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
+const state = { kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, checkedAt: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
 const examplesCache = {};
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -222,6 +217,7 @@ async function ask(scroll) {
     const res = await api("/api/ask", { method: "POST", body: JSON.stringify({ question: state.question, kind: state.kind, as_of: state.asOf }) });
     if (mine !== state.token) return;
     state.result = res;
+    state.checkedAt = new Date().toISOString();
     renderResult(res);
     await loadTimeline(res, mine);
   } catch (err) {
@@ -250,7 +246,7 @@ function renderError(message) {
   $("#chains").replaceChildren();
   $("#gpath-box").hidden = true;
   $("#proof").hidden = true;
-  $("#looked-for").hidden = true;
+  $("#copy-case").hidden = true;
   $("#records").replaceChildren();
   $("#meter").replaceChildren();
   $("#timeline").hidden = true;
@@ -275,34 +271,6 @@ function renderGraphPath(path, records) {
     }
   });
   $("#gpath").replaceChildren(...items);
-}
-
-function renderLookedFor(res) {
-  const box = $("#looked-for");
-  const info = res.abstained ? res.looked_for : null;
-  box.hidden = !info;
-  if (!info) return;
-  const terms = info.terms || [];
-  const missing = info.missing || [];
-  const lost = new Set(missing);
-  box.replaceChildren(
-    h("p", { class: "label", id: "looked-title", text: "What we looked for" }),
-    terms.length
-      ? h(
-          "ul",
-          { class: "terms", "aria-labelledby": "looked-title" },
-          terms.map((t) =>
-            h(
-              "li",
-              null,
-              h("span", { text: t.term }),
-              h("span", { class: `chip ${lost.has(t.term) ? "chip--warn" : "chip--ok"}`, title: t.status, text: lost.has(t.term) ? "Not found" : "Found" })
-            )
-          )
-        )
-      : null,
-    missing.length ? h("p", { class: "help", text: `Missing from the graph: ${missing.join(", ")}.` }) : null
-  );
 }
 
 function node(item) {
@@ -343,10 +311,13 @@ function verifiedChip(rec, found, notFound) {
   return h("span", { class: `chip ${rec.quote_verified ? "chip--ok" : "chip--warn"}`, text: rec.quote_verified ? found : notFound });
 }
 
+function sourceLink(rec) {
+  return rec.source_url ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title }) : h("span", { text: rec.source_title });
+}
+
+const demoChip = (rec) => (rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null);
+
 function recordItem(rec, withCover = true) {
-  const source = rec.source_url
-    ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title })
-    : h("span", { text: rec.source_title });
   return h(
     "li",
     { class: "rec" },
@@ -357,13 +328,13 @@ function recordItem(rec, withCover = true) {
       h("span", { class: "rec-dates", text: rangeText(rec) })
     ),
     withCover && state.kind === "role" && isActive(rec) ? h("span", { class: "chip chip--ok", text: "Covers this date" }) : null,
-    rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null,
+    demoChip(rec),
     rec.quote ? h("p", { class: "quote" }, h("mark", { text: rec.quote })) : h("p", { class: "quote quote--none", text: "This record has no quoted sentence." }),
     h(
       "p",
       { class: "source" },
       verifiedChip(rec, "Quote found in source", "Paraphrased"),
-      source,
+      sourceLink(rec),
       rec.published_at ? h("span", { class: "measured", text: `published ${rec.published_at}` }) : null,
       h("span", { class: "measured", text: rec.source_id })
     )
@@ -380,17 +351,14 @@ function renderProof(rec) {
   const box = $("#proof");
   box.hidden = !rec;
   if (!rec) return;
-  const source = rec.source_url
-    ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title })
-    : h("span", { text: rec.source_title });
   $("#proof-body").replaceChildren(
     h("p", { class: "quote" }, h("mark", { text: rec.quote })),
     h(
       "p",
       { class: "source" },
       verifiedChip(rec, "Quote found in source", "Paraphrased"),
-      rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null,
-      source,
+      demoChip(rec),
+      sourceLink(rec),
       h("span", { class: "rec-dates", text: rangeText(rec) })
     )
   );
@@ -435,13 +403,66 @@ function renderResult(res) {
     value.textContent = res.answer;
     why.hidden = true;
   }
-  renderLookedFor(res);
   renderProof(none ? null : proofRecord(res));
   renderGraphPath(res.graph_path || [], res.records || []);
   renderChains(res.path || []);
   renderRecords(res.records || []);
   renderMeter($("#meter"), [["Time", duration(res.latency_ms)], ...tokenItems(res)]);
+  $("#copy-case").hidden = false;
   syncDates();
+}
+
+function subjectOf(res) {
+  return (res.graph_path && res.graph_path[0] && res.graph_path[0].name) || (res.path && res.path[0] && res.path[0].from.name) || null;
+}
+
+function caseNote(res) {
+  const parse = res.parse || {};
+  const asked = [parse.from, parse.to].filter(Boolean).join(" to ");
+  const rec = res.abstained ? null : proofRecord(res);
+  const lines = [
+    "Dossier screening note",
+    `Checked: ${stamp(state.checkedAt)}`,
+    `Check: ${KINDS[state.kind].label}`,
+    `Subject: ${subjectOf(res) || "not found in the graph"}`,
+    `Question: ${state.question}`,
+    `As of: ${state.asOf || asked || "not stated"}`,
+    `Result: ${res.abstained ? `no answer. ${res.answer}` : res.answer}`,
+  ];
+  if (rec) {
+    lines.push(
+      `Record: ${rec.text}, ${rangeText(rec)}`,
+      `Evidence: "${rec.quote}" (${rec.quote_verified ? "found word for word in the source" : "paraphrased"})`,
+      `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ", added by hand in this demo"}`
+    );
+  }
+  lines.push(`Model: ${res.model}, ${money(res.cost_usd)}, ${duration(res.latency_ms)}`, "This note is evidence for an analyst to review, not a decision.");
+  return lines.join("\n");
+}
+
+function flash(button, text, rest) {
+  button.textContent = text;
+  setTimeout(() => {
+    button.textContent = rest;
+  }, 1800);
+}
+
+function saveFile(name, text) {
+  const link = h("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function copyCase(event) {
+  const button = event.currentTarget;
+  const text = caseNote(state.result);
+  try {
+    await navigator.clipboard.writeText(text);
+    flash(button, "Copied", "Copy case note");
+  } catch {
+    saveFile("dossier-case-note.txt", text);
+    flash(button, "Saved as a file", "Copy case note");
+  }
 }
 
 function hideTimeline() {
@@ -461,7 +482,7 @@ async function loadCover(name, mine) {
 }
 
 async function loadTimeline(res, mine) {
-  const name = (res.graph_path && res.graph_path[0] && res.graph_path[0].name) || (res.path && res.path[0] && res.path[0].from.name) || (state.tl && state.tl.name);
+  const name = subjectOf(res) || (state.tl && state.tl.name);
   if (!name) {
     hideTimeline();
     return;
@@ -805,23 +826,16 @@ function askAbout(subject) {
 
 function renderChanges(data, name, since) {
   const who = (data.entity && data.entity.name) || name;
-  const total = GROUPS.reduce((sum, [key]) => sum + (data[key] || []).length, 0);
-  if (!total) {
-    $("#changes-body").replaceChildren(
-      h("div", { class: "block" }, h("p", { class: "empty-title", text: `Nothing has changed for ${who} since ${stamp(since)}.` }), h("p", { class: "help", text: "Add a source about them, then check again." }))
-    );
-    return;
-  }
+  const added = data.added || [];
   $("#changes-body").replaceChildren(
-    ...GROUPS.filter(([key]) => key === "added" || (data[key] || []).length).map(([key, label]) => {
-      const recs = data[key] || [];
-      return h(
-        "section",
-        { class: "block", "aria-labelledby": `changes-${key}` },
-        h("h3", { class: "label", id: `changes-${key}` }, `${label} `, h("span", { class: "chip", text: String(recs.length) })),
-        recs.length ? h("ol", { class: "records" }, recs.map((rec) => recordItem(rec, false))) : h("p", { class: "muted", text: "None." })
-      );
-    })
+    added.length
+      ? h(
+          "section",
+          { class: "block", "aria-labelledby": "changes-added" },
+          h("h3", { class: "label", id: "changes-added" }, "New records ", h("span", { class: "chip", text: String(added.length) })),
+          h("ol", { class: "records" }, added.map((rec) => recordItem(rec, false)))
+        )
+      : h("div", { class: "block" }, h("p", { class: "empty-title", text: `Nothing has changed for ${who} since ${stamp(since)}.` }), h("p", { class: "help", text: "Add a document about them, then check again." }))
   );
 }
 
@@ -976,13 +990,10 @@ function bindCopy() {
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(url);
-      button.textContent = "Copied";
+      flash(button, "Copied", "Copy the address");
     } catch {
-      button.textContent = "Select and copy it";
+      flash(button, "Select and copy it", "Copy the address");
     }
-    setTimeout(() => {
-      button.textContent = "Copy the address";
-    }, 1800);
   });
 }
 
@@ -1000,6 +1011,7 @@ function bindCardDate() {
 document.querySelectorAll('input[name="kind"]').forEach((input) => input.addEventListener("change", () => setKind(input.value)));
 $("#ask").addEventListener("submit", onSubmit);
 $("#question").addEventListener("input", () => $("#kind-hint").classList.remove("is-error"));
+$("#copy-case").addEventListener("click", copyCase);
 bindCardDate();
 bindCopy();
 bindSource();

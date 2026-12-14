@@ -3,6 +3,7 @@
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · fold: pass · redesign: full (app scope, Console kept) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the page is one tool so sections share the panel language; split them by composition (sticky trail, table band, seamed bento) */
 /* Hallmark · reworded "Title" to "Who is the page about", "Try one of these" to the hybrid-miss line, "Path" to "Links in the graph" · the title became a separate entity and the chips hid the evidence; dropped the hero's "See how it works" link · the examples now lead into the product */
+/* Hallmark · added #workflow, "Where it fits in a KYC review" · the owner could not see the industry use; four steps map each part of the page to a KYC task (onboard, monitor, review, audit) · reworded the lead to name PEP checks and KYC teams, the audience who knows the term; reworded "Add a source" to "A new document arrives" and "What changed" to "What changed since the last check" · the monitoring and periodic-review steps of that workflow */
 /* Hallmark · waive 39b · button.try · two-line list rows holding the question and the hybrid miss, not button-shaped controls */
 /* Hallmark · dropped #how, "Answers come with receipts", Read, Link, "Ask as of a date", the UPS 2010/2016 pair · the answer card now shows the source, path and as-of timeline live, so the explainer repeated it; reworded "Was he a PEP that day?" to "Was this person in office that day?" and its 2019/2020 lead · PEP was jargon to a first-time user */
 @import url("./tokens.css");
@@ -44,7 +45,7 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
 .nav li a:hover { color: var(--color-ink); }
 
 .hero { padding-block: var(--space-3xl) var(--space-xl); }
-.hero .container, .result, .add-source .container, .proof .container, .agents .container { max-width: calc(60rem + 2 * var(--gutter)); }
+.hero .container, .result, .workflow .container, .add-source .container, .proof .container, .agents .container { max-width: calc(60rem + 2 * var(--gutter)); }
 .hero h1 { font-size: var(--text-display-s); max-width: 18ch; }
 .hero .lead { color: var(--color-ink-2); margin-top: var(--space-md); max-width: 44ch; }
 
@@ -219,6 +220,7 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
   .nav .container { justify-content: space-between; }
 }
 @media (max-width: 40rem) {
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .bench table { min-width: 0; }
   .bench thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bench table, .bench tbody, .bench tr, .bench th, .bench td { display: block; }
@@ -260,9 +262,17 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
 .card-title-box { display: grid; gap: var(--space-2xs); min-width: 0; }
 .card-title:focus-visible { outline-offset: 4px; }
 
-.looked { display: grid; gap: var(--space-sm); max-width: 60ch; }
-.terms { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.terms li { display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-sm); background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); font-size: var(--text-sm); color: var(--color-ink); overflow-wrap: anywhere; }
+.answer-foot { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); align-items: center; justify-content: space-between; }
+.answer-foot .meter { padding-top: 0; }
+
+.workflow { padding-block: var(--space-2xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.workflow .section-head { margin-bottom: var(--space-xl); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); counter-reset: step; }
+.steps li { display: grid; gap: var(--space-xs); align-content: start; padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-2); counter-increment: step; }
+.steps h3 { font-size: var(--text-lg); }
+.steps h3::before { content: counter(step); font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-accent); margin-right: var(--space-xs); }
+.steps p { font-size: var(--text-sm); color: var(--color-ink-2); }
+.steps a { font-size: var(--text-sm); width: fit-content; }
 
 .gpath-box { display: grid; gap: var(--space-xs); padding-top: var(--space-sm); }
 .gpath { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
@@ -312,9 +322,11 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
 .changes-body > p.block { padding: var(--space-lg); }
 
 @media (max-width: 60rem) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .source-form, .card .seams.entities { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .source-fields, .source-steps, .source-next { padding: var(--space-md); }
   .source-actions .btn, .source-next .btn { flex: 1 1 100%; white-space: normal; height: auto; padding-block: var(--space-sm); }
   .facts-wrap { border: 0; }

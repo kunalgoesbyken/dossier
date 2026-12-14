@@ -5,13 +5,14 @@ from bench.common import RESULTS, bootstrap_ci, mcnemar, pctl, load_rows
 ARM_NAMES = {"A": "Plain vector RAG", "B": "Hybrid + rerank (BM25 + dense + cross-encoder)", "B4k": "Hybrid + rerank, 4,000-token context",
              "C": "Full page given (oracle, not retrieval)", "D": "Graph facts only", "Dx": "Dossier: graph facts + linked source page",
              "E": "Ablation: linked source page, graph facts removed"}
+GRAPH_ARMS = {"D", "Dx", "E"}
 BENCHES = [("timeqa_test", "TimeQA hard", "official test split", ["A", "B", "C", "D", "Dx", "E"], "em"),
            ("mhrag_test", "MultiHop-RAG", "eval-only file, 40 pilot questions excluded", ["A", "B", "B4k", "D"], "em")]
 
 def arm_stats(rs, metric, meta):
     x = [r[metric] for r in rs]; lo, hi = bootstrap_ci(x)
     ext = 0.0
-    if meta and rs and rs[0]["arm"] == "D": ext = meta.get("graph", {}).get("extract_cost", 0.0) / max(len(rs), 1)
+    if meta and rs and rs[0]["arm"] in GRAPH_ARMS: ext = meta.get("graph", {}).get("extract_cost", 0.0) / max(len(rs), 1)
     return dict(n=len(rs), accuracy=round(float(np.mean(x)), 4), ci_low=round(lo, 4), ci_high=round(hi, 4),
                 ctx_tokens=round(float(np.mean([r["ctx_tokens"] for r in rs])), 1), cost_per_q=round(float(np.mean([r["cost"] for r in rs])), 6),
                 cost_per_q_with_ingest=round(float(np.mean([r["cost"] for r in rs])) + ext, 6),

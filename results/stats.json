@@ -70,7 +70,7 @@
      "ci_high": 0.4893,
      "ctx_tokens": 975.0,
      "cost_per_q": 0.00293,
-     "cost_per_q_with_ingest": 0.00293,
+     "cost_per_q_with_ingest": 0.009769,
      "latency_p50_ms": 1328,
      "latency_p95_ms": 2161,
      "abstain": 0.2365
@@ -84,7 +84,7 @@
      "ci_high": 0.4103,
      "ctx_tokens": 963.8,
      "cost_per_q": 0.002923,
-     "cost_per_q_with_ingest": 0.002923,
+     "cost_per_q_with_ingest": 0.009762,
      "latency_p50_ms": 1275,
      "latency_p95_ms": 1891,
      "abstain": 0.4178
@@ -124,5 +124,5 @@
    ]
   }
  ],
- "updated": "2026-12-14 19:51 India Standard Time"
+ "updated": "2026-12-14 20:00 India Standard Time"
 }

@@ -10,8 +10,8 @@ Written by `python -m bench.report` from `results/`. Do not edit by hand.
 | Hybrid + rerank (BM25 + dense + cross-encoder) | 39.1% | 37.4% to 40.9% | 994 | $0.00172 | $0.00172 | 910 / 1187 ms |
 | Full page given (oracle, not retrieval) | 39.4% | 37.6% to 41.1% | 2288 | $0.00377 | $0.00377 | 420 / 707 ms |
 | Graph facts only | 47.1% | 45.4% to 48.9% | 195 | $0.00170 | $0.00854 | 1048 / 1332 ms |
-| Dossier: graph facts + linked source page | 47.2% | 45.4% to 48.9% | 975 | $0.00293 | $0.00293 | 1328 / 2161 ms |
-| Ablation: linked source page, graph facts removed | 39.3% | 37.6% to 41.0% | 964 | $0.00292 | $0.00292 | 1275 / 1891 ms |
+| Dossier: graph facts + linked source page | 47.2% | 45.4% to 48.9% | 975 | $0.00293 | $0.00977 | 1328 / 2161 ms |
+| Ablation: linked source page, graph facts removed | 39.3% | 37.6% to 41.0% | 964 | $0.00292 | $0.00976 | 1275 / 1891 ms |
 
 | Paired test | Only graph right | Only baseline right | McNemar p |
 |---|---|---|---|
