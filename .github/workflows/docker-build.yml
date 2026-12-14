@@ -10,6 +10,7 @@ on:
       - dossier/**
       - web/**
       - bench/**
+      - results/**
       - requirements.txt
       - requirements-app.txt
       - .github/workflows/docker-build.yml
@@ -18,14 +19,12 @@ env:
 jobs:
   image:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: results folder
-        run: mkdir -p results
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -37,31 +36,84 @@ jobs:
         with:
           context: .
           load: true
-          tags: |
-            ${{ env.IMAGE }}:${{ github.sha }}
-            ${{ env.IMAGE }}:latest
+          tags: dossier:base
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: smoke test
+      - name: bake graph into image
         run: |
-          docker run -d --name dossier -p 127.0.0.1:7860:7860 -e DOSSIER_SKIP_LOAD=1 "$IMAGE:$GITHUB_SHA"
+          docker image inspect --format 'volumes={{json .Config.Volumes}}' dossier:base
+          t0=$(date +%s)
+          docker run -d --name bake dossier:base
           ok=0
-          for i in $(seq 1 120); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/api/health || true)
-            if [ "$code" = "200" ]; then ok=1; break; fi
+          for i in $(seq 1 400); do
+            if docker exec bake curl -fsS -o /dev/null http://127.0.0.1:7860/api/health 2>/dev/null; then ok=1; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' bake)" != "true" ]; then break; fi
+            sleep 3
+          done
+          echo "graph loaded=$ok in $(( $(date +%s) - t0 ))s"
+          docker logs bake 2>&1 | grep -v '"level":"WARN"' | tail -15
+          [ "$ok" -eq 1 ] || exit 1
+          docker exec bake sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = graph-node ] && kill -TERM ${p#/proc/}; done; true'
+          for i in $(seq 1 60); do docker top bake -o comm | grep -q graph-node || break; sleep 1; done
+          docker top bake -o comm | grep -q graph-node && echo "graph-node still running at commit" || echo "graph-node stopped cleanly"
+          docker stop -t 10 bake
+          docker commit --change 'ENV DOSSIER_SKIP_LOAD=1' bake "$IMAGE:$GITHUB_SHA"
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:latest"
+          docker rm bake
+      - name: smoke test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p smoke
+          t0=$(date +%s)
+          docker run -d --name dossier -p 127.0.0.1:7860:7860 -e GEMINI_API_KEY "$IMAGE:$GITHUB_SHA"
+          ok=0
+          for i in $(seq 1 200); do
+            if curl -fsS -o /dev/null http://127.0.0.1:7860/api/health; then ok=1; break; fi
             sleep 2
           done
-          docker exec dossier id -u
-          docker exec dossier curl -fsS -o /dev/null -w 'hydradb readyz %{http_code}\n' http://127.0.0.1:9090/readyz
-          curl -fsS -o /dev/null -w 'index %{http_code}\n' http://127.0.0.1:7860/
-          curl -fsS http://127.0.0.1:7860/api/stats | head -c 200
-          if [ "$ok" -ne 1 ]; then
-            docker logs dossier 2>&1 | tail -80
-            exit 1
-          fi
+          echo "baked boot ready=$ok in $(( $(date +%s) - t0 ))s"
+          [ "$ok" -eq 1 ] || { docker logs dossier 2>&1 | tail -60; exit 1; }
+          B=http://127.0.0.1:7860
+          call() { name=$1; shift; curl -s -o "smoke/$name.json" -w "$name %{http_code} %{time_total}s\n" "$@"; }
+          call entity_obama "$B/api/entity?name=Barack%20Obama&kind=role"
+          call entity_merkel "$B/api/entity?name=Angela%20Merkel&kind=role"
+          call entity_merkel_asof "$B/api/entity?name=Angela%20Merkel&kind=role&as_of=2010-06-01"
+          call ask_role -H 'content-type: application/json' -d '{"question":"Which political party did Angela Merkel belong to in 1995?","kind":"role"}' "$B/api/ask"
+          call ask_role_asof -H 'content-type: application/json' -d '{"question":"What position did Barack Obama hold?","kind":"role","as_of":"2006-01-01"}' "$B/api/ask"
+          call ask_abstain -H 'content-type: application/json' -d '{"question":"Which company did Zorblax Quentinworth work for in 2011?","kind":"role"}' "$B/api/ask"
+          call ask_media -H 'content-type: application/json' -d '{"question":"Which company did the news say was sued in October 2023?","kind":"media"}' "$B/api/ask"
+          call source -H 'content-type: application/json' -d '{"title":"Angela Merkel","text":"In January 2025, Angela Merkel was appointed chair of the board of trustees of the Example Foundation in Berlin. She held the post until March 2026, when she stepped down."}' "$B/api/sources"
+          since=$(python3 -c "import json,datetime as d; t=json.load(open('smoke/source.json')).get('screened_at','2026-01-01T00:00:00Z'); print((d.datetime.fromisoformat(t.replace('Z','+00:00'))-d.timedelta(seconds=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))")
+          call changes "$B/api/changes?name=Angela%20Merkel&since=$since"
+          call stats "$B/api/stats"
+          call index "$B/"
+          H='-H content-type:application/json -H accept:application/json,text/event-stream'
+          curl -s -D smoke/mcp_init.h -o smoke/mcp_init.txt $H -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' "$B/mcp" -w "mcp_init %{http_code}\n"
+          sid=$(grep -i '^mcp-session-id' smoke/mcp_init.h | cut -d' ' -f2 | tr -d '\r')
+          curl -s -o smoke/mcp_tools.txt $H -H "mcp-session-id: $sid" -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' "$B/mcp" -w "mcp_notify %{http_code}\n"
+          curl -s -o smoke/mcp_tools.txt $H -H "mcp-session-id: $sid" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' "$B/mcp" -w "mcp_tools %{http_code}\n"
+          grep -o '"name":"[a-z_]*"' smoke/mcp_tools.txt | sort -u | tr '\n' ' '; echo
+          docker top dossier -o pid,rss,comm
+          docker stats --no-stream --format 'container mem {{.MemUsage}}' dossier
+          python3 - <<'EOF'
+          import json, glob, os
+          for f in sorted(glob.glob("smoke/*.json")):
+              try: d = json.load(open(f))
+              except Exception: print(os.path.basename(f), "not json:", open(f).read()[:200]); continue
+              keys = ("answer", "abstained", "why", "graph_path", "looked_for", "steps", "written", "added", "error", "detail")
+              brief = {k: d[k] for k in keys if isinstance(d, dict) and k in d}
+              if isinstance(d, dict) and "records" in d: brief["records"] = len(d["records"]); brief["verified"] = sum(1 for r in d["records"] if r.get("quote_verified"))
+              print(os.path.basename(f), json.dumps(brief, default=str)[:600])
+          EOF
       - name: container logs
         if: always()
-        run: docker logs dossier 2>&1 | tail -80 || true
+        run: docker logs dossier 2>&1 | grep -v '"level":"WARN"' | tail -60 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: smoke
       - name: push
         if: github.ref == 'refs/heads/main'
         run: docker push --all-tags "$IMAGE"

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 MAX_QUESTION = 1000
 MAX_NAME = 200
@@ -17,6 +17,21 @@ def check_date(value):
     except (TypeError, ValueError):
         raise InputError("as_of must be a date like 2019-06-30")
     return value
+
+
+def check_since(value):
+    if not isinstance(value, str) or not value.strip():
+        raise InputError("since is required, like 2026-12-01 or 2026-12-01T10:30:00Z")
+    text = value.strip()
+    try:
+        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise InputError("since must be a date or timestamp like 2026-12-01 or 2026-12-01T10:30:00Z")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    if moment > datetime.now(timezone.utc):
+        raise InputError("since is in the future")
+    return text
 
 
 def need_date(value):

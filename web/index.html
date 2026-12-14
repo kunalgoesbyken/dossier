@@ -21,6 +21,7 @@
     <nav aria-label="Sections">
       <ul>
         <li><a href="#ask">Ask</a></li>
+        <li><a href="#source">Add a source</a></li>
         <li><a href="#how">How it works</a></li>
         <li><a href="#proof">Proof</a></li>
         <li><a href="#agents">Agents</a></li>
@@ -80,6 +81,7 @@
       <p class="label">Answer</p>
       <p class="answer-value" id="answer-value"></p>
       <p class="answer-why" id="answer-why" hidden></p>
+      <div class="looked" id="looked-for" hidden></div>
       <div class="asof-bar">
         <div class="ask-date">
           <label class="label" for="card-as-of">As of</label>
@@ -93,6 +95,10 @@
       <section class="block" aria-labelledby="path-title">
         <h2 class="label" id="path-title">Path</h2>
         <p class="help">How the answer connects in the graph.</p>
+        <div class="gpath-box" id="gpath-box" hidden>
+          <p class="label" id="gpath-title">Graph path</p>
+          <ol class="gpath" id="gpath" aria-labelledby="gpath-title"></ol>
+        </div>
         <div class="chains" id="chains"></div>
       </section>
       <section class="block" aria-labelledby="records-title">
@@ -107,6 +113,77 @@
       <div class="tl-scroll"><div class="tl" id="tl"></div></div>
     </section>
     <footer class="seams meter" id="meter"></footer>
+  </article>
+</section>
+
+<section class="section add-source" id="source">
+  <div class="container">
+    <div class="section-head">
+      <h2>Add a source</h2>
+      <p class="lead">Paste a page about someone’s roles. Dossier reads it and adds the facts to the graph.</p>
+    </div>
+    <form class="panel seams source-form" id="source-form" novalidate>
+      <div class="source-fields">
+        <div class="ask-row">
+          <label class="label" for="source-title">Title</label>
+          <input class="field" type="text" id="source-title" name="title" autocomplete="off" required>
+        </div>
+        <div class="ask-row">
+          <label class="label" for="source-text">Text</label>
+          <textarea class="field" id="source-text" name="text" rows="10" aria-describedby="source-count source-error" required></textarea>
+          <p class="measured source-count" id="source-count"></p>
+        </div>
+        <p class="help is-error" id="source-error" role="alert" hidden></p>
+        <div class="source-actions">
+          <button class="btn btn--primary" type="submit" id="source-submit">Add to the graph</button>
+          <p class="help">Live additions reset when the demo restarts.</p>
+        </div>
+      </div>
+      <div class="source-steps">
+        <p class="label">Steps <span class="measured" id="source-elapsed"></span></p>
+        <ol class="pipeline" id="pipeline" aria-busy="false"></ol>
+        <p class="visually-hidden" id="source-status" role="status"></p>
+      </div>
+    </form>
+
+    <article class="panel card source-out" id="source-out" aria-labelledby="source-out-title" hidden>
+      <header class="card-head">
+        <h3 class="card-title" id="source-out-title"></h3>
+        <span class="chip" id="source-stamp"></span>
+      </header>
+      <section class="block facts" aria-labelledby="facts-title">
+        <h4 class="label" id="facts-title">Facts found <span class="chip" id="facts-count"></span></h4>
+        <div id="facts"></div>
+      </section>
+      <div class="seams entities">
+        <section class="block" aria-labelledby="names-created-title">
+          <h4 class="label" id="names-created-title">New in the graph <span class="chip" id="names-created-count"></span></h4>
+          <div id="names-created"></div>
+        </section>
+        <section class="block" aria-labelledby="names-matched-title">
+          <h4 class="label" id="names-matched-title">Already in the graph <span class="chip" id="names-matched-count"></span></h4>
+          <div id="names-matched"></div>
+        </section>
+      </div>
+      <footer class="seams meter" id="source-meter"></footer>
+      <div class="source-next" id="source-next">
+        <button class="btn btn--primary" type="button" id="source-ask"></button>
+        <button class="btn" type="button" id="source-changes">What changed</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="result container" id="changes" aria-labelledby="changes-title" hidden>
+  <article class="panel card">
+    <header class="card-head">
+      <div class="card-title-box">
+        <h2 class="card-title" id="changes-title" tabindex="-1">What changed</h2>
+        <p class="asked" id="changes-for"></p>
+      </div>
+      <button class="btn btn--small" type="button" id="changes-close">Close</button>
+    </header>
+    <div class="seams changes-body" id="changes-body" aria-live="polite" aria-busy="false"></div>
   </article>
 </section>
 

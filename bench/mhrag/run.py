@@ -121,14 +121,25 @@ def parse_json(txt):
     m = re.search(r"\{.*\}", txt, re.S)
     return json.loads(m.group(0))
 
-def extract(a):
-    user = f"Article title: {a['title']}\nPublisher: {a['source']}\nPublished: {a['published_at'][:10]}\n\nText:\n{clip_tokens(a['body'], BODY_CAP)}"
+def extract(a, call=None):
+    call = call or llm
     out = dict(aid=a["aid"], inp=0, out=0)
+    def run(chunk, level):
+        user = f"Article title: {a['title']}\nPublisher: {a['source']}\nPublished: {a['published_at'][:10]}\n\nText:\n{chunk}"
+        t, u = call(EXTRACT, user, "mhrag_extract", max_tokens=3000)
+        out["inp"] += u["inp"]; out["out"] += u["out"]
+        try: P = parse_json(t)
+        except Exception:
+            if not level: raise
+            P = None
+        if P is None or u["stop"] == "max_tokens":
+            if level:
+                x, y = halve(chunk)
+                return merge_parsed(run(x, level - 1), run(y, level - 1))
+            out["error"] = "truncated"
+        return P
     try:
-        t, u = llm(EXTRACT, user, "mhrag_extract", max_tokens=3000)
-        out.update(inp=u["inp"], out=u["out"])
-        out["parsed"] = parse_json(t)
-        if u["stop"] == "max_tokens": out["error"] = "truncated"
+        out["parsed"] = run(clip_tokens(a["body"], BODY_CAP), 2)
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     return out

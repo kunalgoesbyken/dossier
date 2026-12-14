@@ -64,6 +64,22 @@ def llm(system, user, tag, max_tokens=400):
         u.write(json.dumps(dict(tag=tag, inp=rec["inp"], out=rec["out"], lat=rec["lat"], ts=rec["ts"])) + "\n")
     return text, dict(inp=rec["inp"], out=rec["out"], lat=lat, stop=r.stop_reason, cached=False)
 
+def halve(text):
+    mid = len(text) // 2
+    for sep in ("\n\n", "\n", " "):
+        cuts = [k for k in (text.rfind(sep, 1, mid), text.find(sep, mid)) if 0 < k and k + len(sep) < len(text)]
+        if cuts:
+            k = min(cuts, key=lambda k: abs(k - mid))
+            return text[:k], text[k + len(sep):]
+    return text[:mid], text[mid:]
+
+def merge_parsed(a, b):
+    out = {}
+    for k in {**a, **b}:
+        x, y = a.get(k), b.get(k)
+        out[k] = x + y if isinstance(x, list) and isinstance(y, list) else (x if x is not None else y)
+    return out
+
 def pmap(fn, items, workers=None):
     with ThreadPoolExecutor(workers or WORKERS) as ex:
         return list(ex.map(fn, items))

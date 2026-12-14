@@ -15,7 +15,29 @@ const KINDS = {
   },
 };
 
-const state = { kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null };
+const SOURCE_MAX = 40000;
+const MAX_NAMES = 24;
+const TITLE_MAX = 200;
+const PIPELINE = [
+  { name: "extract", label: "Extract", idle: "Read the text for dated facts." },
+  { name: "parse", label: "Parse", idle: "Turn the reply into records." },
+  { name: "resolve", label: "Resolve", idle: "Match names to the graph." },
+  { name: "write", label: "Write", idle: "Save the roles and their links." },
+  { name: "index", label: "Index", idle: "Make the facts searchable." },
+];
+const GROUPS = [
+  ["added", "Added"],
+  ["revised", "Revised"],
+  ["retired", "Retired"],
+];
+const STATUS_TEXT = {
+  429: "Too many requests right now. Wait a minute, then try again.",
+  502: "The reading service did not answer. Try again in a moment.",
+};
+const BAD_INPUT = "That input was not accepted. Check its length and try again.";
+const OFFLINE = "Could not reach the server. Check your connection and try again.";
+
+const state = { kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
 const examplesCache = {};
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -34,17 +56,26 @@ function h(tag, props, ...kids) {
   return el;
 }
 
+async function failure(res) {
+  if (STATUS_TEXT[res.status]) return STATUS_TEXT[res.status];
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {}
+  if (typeof (body && body.detail) === "string") return body.detail;
+  if (res.status === 422) return "Check the question and the date, then try again.";
+  if (res.status === 400) return BAD_INPUT;
+  return "Something went wrong. Try again.";
+}
+
 async function api(path, options) {
-  const res = await fetch(path, { headers: { "content-type": "application/json" }, ...options });
-  if (!res.ok) {
-    let detail = "Something went wrong. Try again.";
-    try {
-      const body = await res.json();
-      if (typeof body.detail === "string") detail = body.detail;
-      else if (res.status === 422) detail = "Check the question and the date, then try again.";
-    } catch {}
-    throw new Error(detail);
+  let res;
+  try {
+    res = await fetch(path, { headers: { "content-type": "application/json" }, ...options });
+  } catch {
+    throw new Error(OFFLINE);
   }
+  if (!res.ok) throw new Error(await failure(res));
   return res.json();
 }
 
@@ -71,13 +102,24 @@ function rangeText(rec) {
   return "undated";
 }
 
-function covers(rec, day) {
-  if (day == null) return false;
-  if (rec.published_at) return dayOf(rec.published_at) <= day;
-  const start = dayOf(rec.start);
-  if (start == null || start > day) return false;
-  const end = dayOf(rec.end, "end");
-  return end == null || end >= day;
+const recKey = (rec) => [rec.source_id, rec.text, rec.start, rec.end].join("|");
+
+function isActive(rec) {
+  if (!state.asOf) return false;
+  if (state.kind === "role") return Boolean(state.cover && state.cover.has(recKey(rec)));
+  return Boolean(rec.published_at) && dayOf(rec.published_at) <= dayOf(state.asOf);
+}
+
+const toTime = (iso) => Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+
+function stamp(iso) {
+  const time = toTime(iso);
+  return Number.isNaN(time) ? String(iso) : `${new Date(time).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+function beforeMoment(iso) {
+  const time = toTime(iso);
+  return Number.isNaN(time) ? iso : new Date(time - 1000).toISOString();
 }
 
 function money(value) {
@@ -166,6 +208,7 @@ async function ask(scroll) {
   setBusy(true);
   $("#asked").textContent = state.question;
   $("#kind-chip").textContent = KINDS[state.kind].label;
+  state.cover = null;
   syncDates();
   if (!state.result) renderPending();
   try {
@@ -198,9 +241,45 @@ function renderError(message) {
   why.textContent = message;
   why.hidden = false;
   $("#chains").replaceChildren();
+  $("#gpath-box").hidden = true;
+  $("#looked-for").hidden = true;
   $("#records").replaceChildren();
   $("#meter").replaceChildren();
   $("#timeline").hidden = true;
+}
+
+function renderGraphPath(path) {
+  const box = $("#gpath-box");
+  box.hidden = !path.length;
+  $("#gpath").replaceChildren(...path.map((item) => h("li", null, node(item))));
+}
+
+function renderLookedFor(res) {
+  const box = $("#looked-for");
+  const info = res.abstained ? res.looked_for : null;
+  box.hidden = !info;
+  if (!info) return;
+  const terms = info.terms || [];
+  const missing = info.missing || [];
+  const lost = new Set(missing);
+  box.replaceChildren(
+    h("p", { class: "label", id: "looked-title", text: "What we looked for" }),
+    terms.length
+      ? h(
+          "ul",
+          { class: "terms", "aria-labelledby": "looked-title" },
+          terms.map((t) =>
+            h(
+              "li",
+              null,
+              h("span", { text: t.term }),
+              h("span", { class: `chip ${lost.has(t.term) ? "chip--warn" : "chip--ok"}`, title: t.status, text: lost.has(t.term) ? "Not found" : "Found" })
+            )
+          )
+        )
+      : null,
+    missing.length ? h("p", { class: "help", text: `Missing from the graph: ${missing.join(", ")}.` }) : null
+  );
 }
 
 function node(item) {
@@ -233,52 +312,61 @@ function renderChains(path) {
   box.replaceChildren(...rows);
 }
 
+const hasCheck = (rec) => Boolean(rec.quote) && typeof rec.quote_verified === "boolean";
+
+function verifiedChip(rec, found, notFound) {
+  if (!hasCheck(rec)) return null;
+  return h("span", { class: `chip ${rec.quote_verified ? "chip--ok" : "chip--warn"}`, text: rec.quote_verified ? found : notFound });
+}
+
+function recordItem(rec, withCover = true) {
+  const source = rec.source_url
+    ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title })
+    : h("span", { text: rec.source_title });
+  return h(
+    "li",
+    { class: "rec" },
+    h(
+      "div",
+      { class: "rec-head" },
+      h("span", { class: "rec-text", text: rec.text }),
+      h("span", { class: "rec-dates", text: rangeText(rec) })
+    ),
+    withCover && state.kind === "role" && isActive(rec) ? h("span", { class: "chip chip--ok", text: "Covers this date" }) : null,
+    rec.quote ? h("p", { class: "quote" }, h("mark", { text: rec.quote })) : h("p", { class: "quote quote--none", text: "This record has no quoted sentence." }),
+    h(
+      "p",
+      { class: "source" },
+      verifiedChip(rec, "Quote found in source", "Paraphrased"),
+      source,
+      rec.published_at ? h("span", { class: "measured", text: `published ${rec.published_at}` }) : null,
+      h("span", { class: "measured", text: rec.source_id })
+    )
+  );
+}
+
 function renderRecords(records) {
-  const day = state.asOf ? dayOf(state.asOf) : null;
   const list = $("#records");
   if (!records.length) {
     list.replaceChildren(h("li", { class: "muted", text: "No records to show." }));
     return;
   }
-  list.replaceChildren(
-    ...records.map((rec) => {
-      const source = rec.source_url
-        ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title })
-        : h("span", { text: rec.source_title });
-      return h(
-        "li",
-        { class: "rec" },
-        h(
-          "div",
-          { class: "rec-head" },
-          h("span", { class: "rec-text", text: rec.text }),
-          h("span", { class: "rec-dates", text: rangeText(rec) })
-        ),
-        day != null && state.kind === "role" && covers(rec, day) ? h("span", { class: "chip chip--ok", text: "Covers this date" }) : null,
-        rec.quote ? h("p", { class: "quote" }, h("mark", { text: rec.quote })) : h("p", { class: "quote quote--none", text: "This record has no quoted sentence." }),
-        h(
-          "p",
-          { class: "source" },
-          source,
-          rec.published_at ? h("span", { class: "measured", text: `published ${rec.published_at}` }) : null,
-          h("span", { class: "measured", text: rec.source_id })
-        )
-      );
-    })
+  list.replaceChildren(...records.map((rec) => recordItem(rec)));
+}
+
+function renderMeter(box, items) {
+  box.replaceChildren(
+    ...items.map(([label, value]) => h("div", { class: "meter-item" }, h("p", { class: "label", text: label }), h("p", { class: "measured", text: value })))
   );
 }
 
-function renderMeter(res) {
-  const items = [
-    ["Time", duration(res.latency_ms)],
+function tokenItems(res) {
+  return [
     ["Tokens in", Number(res.tokens_in).toLocaleString("en-US")],
     ["Tokens out", Number(res.tokens_out).toLocaleString("en-US")],
     ["Cost", money(res.cost_usd)],
     ["Model", res.model],
   ];
-  $("#meter").replaceChildren(
-    ...items.map(([label, value]) => h("div", { class: "meter-item" }, h("p", { class: "label", text: label }), h("p", { class: "measured", text: value })))
-  );
 }
 
 function renderResult(res) {
@@ -296,9 +384,11 @@ function renderResult(res) {
     value.textContent = res.answer;
     why.hidden = true;
   }
+  renderLookedFor(res);
+  renderGraphPath(res.graph_path || []);
   renderChains(res.path || []);
   renderRecords(res.records || []);
-  renderMeter(res);
+  renderMeter($("#meter"), [["Time", duration(res.latency_ms)], ...tokenItems(res)]);
   syncDates();
 }
 
@@ -307,26 +397,40 @@ function hideTimeline() {
   state.tl = null;
 }
 
+async function loadCover(name, mine) {
+  state.cover = null;
+  if (state.kind !== "role" || !state.asOf) return;
+  try {
+    const data = await api(`/api/entity?name=${encodeURIComponent(name)}&kind=role&as_of=${encodeURIComponent(state.asOf)}`);
+    if (mine === state.token) state.cover = new Set((data.records || []).map(recKey));
+  } catch {
+    state.cover = null;
+  }
+}
+
 async function loadTimeline(res, mine) {
-  const name = (res.path && res.path[0] && res.path[0].from.name) || (state.tl && state.tl.name);
+  const name = (res.graph_path && res.graph_path[0] && res.graph_path[0].name) || (res.path && res.path[0] && res.path[0].from.name) || (state.tl && state.tl.name);
   if (!name) {
     hideTimeline();
     return;
   }
   const key = `${state.kind}:${name}`;
-  if (key === state.entityKey && state.tl) {
-    applyAsOf();
-    return;
+  if (!(key === state.entityKey && state.tl)) {
+    try {
+      const data = await api(`/api/entity?name=${encodeURIComponent(name)}&kind=${state.kind}`);
+      if (mine !== state.token) return;
+      state.entityKey = key;
+      buildTimeline(name, data.records || [], res);
+    } catch {
+      state.entityKey = null;
+      hideTimeline();
+      return;
+    }
   }
-  try {
-    const data = await api(`/api/entity?name=${encodeURIComponent(name)}&kind=${state.kind}`);
-    if (mine !== state.token) return;
-    state.entityKey = key;
-    buildTimeline(name, data.records || [], res);
-  } catch {
-    state.entityKey = null;
-    hideTimeline();
-  }
+  await loadCover(name, mine);
+  if (mine !== state.token || !state.tl) return;
+  applyAsOf();
+  if (state.kind === "role") renderRecords(res.records || []);
 }
 
 function niceTicks(min, max) {
@@ -404,7 +508,12 @@ function buildTimeline(name, records, res) {
     const li = h(
       "li",
       { class: "tl-row" },
-      h("span", { class: "tl-label", title: `${r.rec.text} (${rangeText(r.rec)})`, text: r.rec.text }),
+      h(
+        "div",
+        { class: "tl-label", title: `${r.rec.text} (${rangeText(r.rec)})` },
+        h("span", { class: "tl-text", text: r.rec.text }),
+        hasCheck(r.rec) ? h("span", { class: `tl-check${r.rec.quote_verified ? " is-ok" : ""}`, text: r.rec.quote_verified ? "Quote found in source" : "Paraphrased" }) : null
+      ),
       h("div", { class: "tl-track" }, ticks.map((t) => h("span", { class: "tl-grid", style: `left:${pct(t.day)}%` })), bar)
     );
     return { ...r, li };
@@ -425,7 +534,6 @@ function buildTimeline(name, records, res) {
   const answered = (res.records || []).map((r) => dayOf(r.start)).filter((d) => d != null);
   state.tl = { name, min, max, items, line, overlay, idle: answered.length ? answered[0] : (min + max) / 2, timer: null };
   bindTimeline();
-  applyAsOf();
 }
 
 function applyAsOf() {
@@ -440,7 +548,7 @@ function applyAsOf() {
   tl.line.setAttribute("aria-valuemax", String(Math.round(tl.max)));
   tl.line.setAttribute("aria-valuenow", String(Math.round(day)));
   tl.line.setAttribute("aria-valuetext", set ? state.asOf : "No date set");
-  for (const item of tl.items) item.li.classList.toggle("is-active", set && covers(item.rec, day));
+  for (const item of tl.items) item.li.classList.toggle("is-active", isActive(item.rec));
   $("#timeline-help").textContent = set
     ? `Bars lit in amber cover ${state.asOf}. Drag the line to ask as of another day.`
     : "Drag the line, or use the arrow keys, to ask as of another day.";
@@ -451,6 +559,7 @@ function moveTo(day, commit) {
   if (!tl) return;
   const clamped = Math.min(tl.max, Math.max(tl.min, day));
   state.asOf = isoOf(clamped);
+  state.cover = null;
   syncDates();
   applyAsOf();
   clearTimeout(tl.timer);
@@ -495,6 +604,221 @@ function bindTimeline() {
     else return;
     event.preventDefault();
   });
+}
+
+function pipeRow(label, time, detail, mode) {
+  return h("li", { class: `pipe-row is-${mode}` }, h("span", { class: "pipe-name", text: label }), h("span", { class: "pipe-time", text: time }), h("p", { class: "pipe-detail", text: detail }));
+}
+
+function renderPipeline(mode, steps) {
+  const rows =
+    mode === "done"
+      ? steps.map((s) => pipeRow((PIPELINE.find((p) => p.name === s.name) || { label: s.name }).label, duration(s.ms), s.detail || "", "done"))
+      : PIPELINE.map((s, i) => {
+          const live = mode === "run" && i === 0;
+          return pipeRow(s.label, mode === "run" ? (live ? "Running" : "Waiting") : "", s.idle, live ? "run" : "wait");
+        });
+  $("#pipeline").replaceChildren(...rows);
+}
+
+function showSourceError(message) {
+  const box = $("#source-error");
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+function setSourceBusy(busy) {
+  const button = $("#source-submit");
+  button.disabled = busy;
+  button.setAttribute("aria-busy", String(busy));
+  $("#pipeline").setAttribute("aria-busy", String(busy));
+  clearInterval(state.sourceTimer);
+  const clock = $("#source-elapsed");
+  if (!busy) {
+    clock.textContent = "";
+    return;
+  }
+  const started = Date.now();
+  clock.textContent = "0 s";
+  state.sourceTimer = setInterval(() => {
+    clock.textContent = `${Math.round((Date.now() - started) / 1000)} s`;
+  }, 1000);
+}
+
+function topSubject(facts) {
+  const counts = new Map();
+  for (const fact of facts) counts.set(fact.subject, (counts.get(fact.subject) || 0) + 1);
+  let best = null;
+  for (const [name, n] of counts) if (!best || n > best[1]) best = [name, n];
+  return best && best[0];
+}
+
+function factsTable(facts) {
+  if (!facts.length) return h("p", { class: "muted", text: "No dated facts were found in that text." });
+  const heads = ["Subject", "Relation", "Object", "Dates", "Source sentence", "Check"];
+  return h(
+    "div",
+    { class: "facts-wrap" },
+    h(
+      "table",
+      null,
+      h("thead", null, h("tr", null, heads.map((text) => h("th", { scope: "col", text })))),
+      h(
+        "tbody",
+        null,
+        facts.map((f) =>
+          h(
+            "tr",
+            null,
+            h("th", { scope: "row", "data-label": "Subject", text: f.subject }),
+            h("td", { "data-label": "Relation", text: f.relation }),
+            h("td", { "data-label": "Object", text: f.object }),
+            h("td", { class: "measured", "data-label": "Dates", text: rangeText(f) }),
+            h("td", { "data-label": "Source sentence" }, f.quote ? h("p", { class: "quote" }, h("mark", { text: f.quote })) : h("span", { class: "muted", text: "No quote" })),
+            h("td", { "data-label": "Check" }, verifiedChip(f, "Verified in source", "Paraphrased") || h("span", { class: "muted", text: "Not checked" }))
+          )
+        )
+      )
+    )
+  );
+}
+
+function nameList(names) {
+  if (!names.length) return h("p", { class: "muted", text: "None." });
+  const shown = names.slice(0, MAX_NAMES);
+  const more = names.length - shown.length;
+  return h("div", { class: "names-box" }, h("ul", { class: "names" }, shown.map((name) => h("li", { class: "chip", text: name }))), more > 0 ? h("p", { class: "help", text: `and ${more} more.` }) : null);
+}
+
+function renderSource(data, title) {
+  const facts = data.facts || [];
+  const created = (data.entities && data.entities.created) || [];
+  const matched = (data.entities && data.entities.matched) || [];
+  const subject = topSubject(facts);
+  state.source = subject ? { subject, since: beforeMoment(data.screened_at) } : null;
+  $("#source-out-title").textContent = title;
+  $("#source-stamp").textContent = `Screened ${stamp(data.screened_at)}`;
+  $("#facts-count").textContent = String(facts.length);
+  $("#facts").replaceChildren(factsTable(facts));
+  $("#names-created-count").textContent = String(created.length);
+  $("#names-matched-count").textContent = String(matched.length);
+  $("#names-created").replaceChildren(nameList(created));
+  $("#names-matched").replaceChildren(nameList(matched));
+  const written = data.written && data.written.tenures != null ? data.written.tenures : facts.length;
+  renderMeter($("#source-meter"), [["Facts written", String(written)], ...tokenItems(data)]);
+  $("#source-next").hidden = !subject;
+  if (subject) {
+    $("#source-ask").textContent = `Ask about ${subject}`;
+    $("#source-ask").dataset.subject = subject;
+  }
+  $("#source-out").hidden = false;
+}
+
+async function onSourceSubmit(event) {
+  event.preventDefault();
+  const title = $("#source-title").value.trim();
+  const text = $("#source-text").value.trim();
+  if (!title || !text || text.length > SOURCE_MAX) {
+    const field = !title ? "title" : "text";
+    showSourceError(!title ? "Add a title first." : !text ? "Paste the text first." : `Keep the text under ${SOURCE_MAX.toLocaleString("en-US")} characters.`);
+    $(`#source-${field}`).focus();
+    return;
+  }
+  showSourceError("");
+  $("#source-out").hidden = true;
+  setSourceBusy(true);
+  renderPipeline("run");
+  $("#source-status").textContent = "Reading the source.";
+  try {
+    const data = await api("/api/sources", { method: "POST", body: JSON.stringify({ title, text }) });
+    renderPipeline("done", data.steps || []);
+    renderSource(data, title);
+    $("#source-status").textContent = `Done. ${(data.facts || []).length} facts found.`;
+  } catch (err) {
+    renderPipeline("idle");
+    $("#source-status").textContent = "";
+    showSourceError(err.message);
+  } finally {
+    setSourceBusy(false);
+  }
+}
+
+function askAbout(subject) {
+  $("#kind-role").checked = true;
+  setKind("role");
+  $("#question").value = `What position does ${subject} hold?`;
+  $("#ask").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  $("#question").focus({ preventScroll: true });
+}
+
+function renderChanges(data, name, since) {
+  const who = (data.entity && data.entity.name) || name;
+  const total = GROUPS.reduce((sum, [key]) => sum + (data[key] || []).length, 0);
+  if (!total) {
+    $("#changes-body").replaceChildren(
+      h("div", { class: "block" }, h("p", { class: "empty-title", text: `Nothing has changed for ${who} since ${stamp(since)}.` }), h("p", { class: "help", text: "Add a source about them, then check again." }))
+    );
+    return;
+  }
+  $("#changes-body").replaceChildren(
+    ...GROUPS.map(([key, label]) => {
+      const recs = data[key] || [];
+      return h(
+        "section",
+        { class: "block", "aria-labelledby": `changes-${key}` },
+        h("h3", { class: "label", id: `changes-${key}` }, `${label} `, h("span", { class: "chip", text: String(recs.length) })),
+        recs.length ? h("ol", { class: "records" }, recs.map((rec) => recordItem(rec, false))) : h("p", { class: "muted", text: "None." })
+      );
+    })
+  );
+}
+
+async function openChanges(name, since, opener) {
+  const mine = ++state.changesToken;
+  state.opener = opener;
+  const section = $("#changes");
+  const body = $("#changes-body");
+  section.hidden = false;
+  $("#changes-for").textContent = `${name}, since ${stamp(since)}`;
+  body.setAttribute("aria-busy", "true");
+  body.replaceChildren(h("p", { class: "block muted", text: "Checking the graph." }));
+  section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  $("#changes-title").focus({ preventScroll: true });
+  try {
+    const data = await api(`/api/changes?name=${encodeURIComponent(name)}&since=${encodeURIComponent(since)}`);
+    if (mine === state.changesToken) renderChanges(data, name, since);
+  } catch (err) {
+    if (mine === state.changesToken) body.replaceChildren(h("p", { class: "block help is-error", role: "alert", text: err.message }));
+  } finally {
+    if (mine === state.changesToken) body.setAttribute("aria-busy", "false");
+  }
+}
+
+function closeChanges() {
+  state.changesToken++;
+  $("#changes").hidden = true;
+  const back = state.opener && state.opener.isConnected && !state.opener.closest("[hidden]") ? state.opener : $("#source-title");
+  back.focus();
+}
+
+function bindSource() {
+  const text = $("#source-text");
+  text.maxLength = SOURCE_MAX;
+  $("#source-title").maxLength = TITLE_MAX;
+  const count = $("#source-count");
+  const update = () => {
+    count.textContent = `${text.value.length.toLocaleString("en-US")} / ${SOURCE_MAX.toLocaleString("en-US")}`;
+    count.classList.toggle("is-full", text.value.length >= SOURCE_MAX);
+    showSourceError("");
+  };
+  text.addEventListener("input", update);
+  $("#source-title").addEventListener("input", () => showSourceError(""));
+  update();
+  renderPipeline("idle");
+  $("#source-form").addEventListener("submit", onSourceSubmit);
+  $("#source-ask").addEventListener("click", (event) => askAbout(event.currentTarget.dataset.subject));
+  $("#source-changes").addEventListener("click", (event) => state.source && openChanges(state.source.subject, state.source.since, event.currentTarget));
+  $("#changes-close").addEventListener("click", closeChanges);
 }
 
 function pctText(value) {
@@ -620,5 +944,6 @@ $("#ask").addEventListener("submit", onSubmit);
 $("#question").addEventListener("input", () => $("#kind-hint").classList.remove("is-error"));
 bindCardDate();
 bindCopy();
+bindSource();
 setKind("role");
 loadStats();

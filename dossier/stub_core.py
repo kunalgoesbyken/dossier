@@ -1,8 +1,10 @@
 import calendar
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
+
+from dossier.checks import InputError, check_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MODEL = "stub (replayed pilot run)"
@@ -11,6 +13,15 @@ PRICE_OUT = 5.0
 MAX_LISTED = 4
 MAX_PATH_EDGES = 6
 MAX_BULLETS = 2
+LOADED_AT = "2026-12-01T00:00:00Z"
+RELATION = "position held"
+SAMPLE_FACTS = (
+    ("position held", "Chief Compliance Officer", "2021-03", "present", "Org", "She became Chief Compliance Officer in March 2021"),
+    ("employer", "Northwind Capital", "2019", "2022", "Org", "She joined Northwind Capital in 2019 and left in 2022"),
+    ("educated at", "University of Leeds", "2008", "2011", "Org", "She studied law at the University of Leeds from 2008 to 2011"),
+)
+_LIVE = {}
+_live_count = [0]
 
 
 def _load(name):
@@ -60,7 +71,7 @@ def _cost(tokens_in, tokens_out):
     return round((tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1e6, 5)
 
 
-def _reply(answer, abstained, path, records, latency_ms, tokens_in, tokens_out):
+def _reply(answer, abstained, path, records, latency_ms, tokens_in, tokens_out, **extra):
     return {
         "answer": answer,
         "abstained": abstained,
@@ -71,11 +82,42 @@ def _reply(answer, abstained, path, records, latency_ms, tokens_in, tokens_out):
         "tokens_out": tokens_out,
         "cost_usd": _cost(tokens_in, tokens_out),
         "model": MODEL,
+        **extra,
     }
 
 
-def _no_record(message):
-    return _reply(message, True, [], [], 0, 0, 0)
+def _no_record(message, **extra):
+    return _reply(message, True, [], [], 0, 0, 0, **extra)
+
+
+def _slug(name):
+    return "-".join(re.findall(r"[a-z0-9]+", name.lower()))
+
+
+def _tenure_node(row, number):
+    return {"id": f"tenure:{_slug(row['entity']['name'])}-{number:03d}", "name": f"{row['entity']['name']} :: {number:03d}", "type": "tenure"}
+
+
+def _looked(verdict, missing, terms):
+    return {"verdict": verdict, "missing": missing, "terms": [{"term": t, "status": s} for t, s in terms]}
+
+
+def _name_guess(question):
+    best, run = [], []
+    for word in question.rstrip("?. ").split()[1:]:
+        if word[:1].isupper():
+            run.append(word)
+        else:
+            best = max(best, run, key=len)
+            run = []
+    best = max(best, run, key=len)
+    return " ".join(best) or question.split()[-1]
+
+
+def _missing_term(row):
+    known = _words(row["entity"]["name"])
+    rest = [w for w in _words(row["question"]) if w not in known]
+    return max(rest, key=len) if rest else RELATION
 
 
 def _role_record(row, rec):
@@ -88,6 +130,7 @@ def _role_record(row, rec):
         "source_title": row["source_title"],
         "source_url": row["source_url"],
         "published_at": None,
+        "quote_verified": bool(rec["quote"]),
     }
 
 
@@ -97,6 +140,11 @@ def _role_edge(row, rec):
         "rel": rec["relation"],
         "to": {"id": rec["object_id"], "name": rec["object"], "type": rec["object_type"]},
     }
+
+
+def _role_graph_path(row, rec):
+    number = row["records"].index(rec) + 1
+    return [_node(row["entity"]), _tenure_node(row, number), {"id": rec["object_id"], "name": rec["object"], "type": rec["object_type"]}]
 
 
 def _find_role_row(question):
@@ -130,10 +178,14 @@ def _merge_variants(records):
 def _ask_role(question, as_of):
     row = _find_role_row(question)
     if row is None:
-        return _no_record("This demo set has no record for that name.")
+        guess = _name_guess(question)
+        looked = _looked("partial", [guess], [(guess, "missing"), (RELATION, "relation")])
+        return _no_record("This demo set has no record for that name.", graph_path=[], looked_for=looked)
     target = [r for r in row["records"] if r["object"] == row["pred"]]
     if row["abstain"] or not target:
-        return _no_record("The page has no dated record that answers this.")
+        gap = _missing_term(row)
+        looked = _looked("partial", [gap], [(row["entity"]["name"], "entity"), (gap, "missing")])
+        return _no_record("The page has no dated record that answers this.", graph_path=[], looked_for=looked)
     relation = target[0]["relation"]
     if as_of is None:
         chosen = target[:1]
@@ -152,7 +204,8 @@ def _ask_role(question, as_of):
         if not chosen:
             dated = sorted(_start_day(r["start"]) for r in row["records"] if r["relation"] == relation and r["start"])
             hint = f" The earliest dated record starts {dated[0].isoformat()}." if dated else ""
-            return _no_record(f"No record covers {as_of}.{hint}")
+            looked = _looked("answerable", [], [(row["entity"]["name"], "entity"), (relation, "relation")])
+            return _no_record(f"No record covers {as_of}.{hint}", graph_path=[], looked_for=looked)
     return _reply(
         _answer_from_rows(row, chosen),
         False,
@@ -161,6 +214,8 @@ def _ask_role(question, as_of):
         row["latency_ms"],
         row["in_tok"],
         row["out_tok"],
+        graph_path=_role_graph_path(row, chosen[0]),
+        looked_for=None,
     )
 
 
@@ -175,6 +230,7 @@ def _media_records(article, bullets):
             "source_title": f"{article['title']} ({article['publisher']})",
             "source_url": article["url"],
             "published_at": article["published_at"],
+            "quote_verified": bool(b["quote"]),
         }
         for b in bullets
     ]
@@ -225,9 +281,18 @@ def ask(question, kind, as_of=None):
 def _entity_role(name):
     lowered = name.strip().lower()
     rows = [r for r in ROLE_ROWS if _base_name(r["entity"]["name"]) == _base_name(lowered) or r["entity"]["name"].lower() == lowered]
-    if not rows:
+    live = _LIVE.get(lowered)
+    if not rows and not live:
         raise LookupError(name)
-    return rows[0]["entity"], [_role_record(r, rec) for r in rows for rec in r["records"]]
+    node = rows[0]["entity"] if rows else live["entity"]
+    records = [_role_record(r, rec) for r in rows for rec in r["records"]]
+    records += [item["record"] for item in live["items"]] if live else []
+    return node, records
+
+
+def _covers(record, day):
+    start = _start_day(record["start"])
+    return start is not None and start <= day and (record["end"] in (None, "present") or _end_day(record["end"]) >= day)
 
 
 def _entity_media(name):
@@ -259,9 +324,108 @@ def entity(name, kind, as_of=None):
         raise ValueError("kind must be role or media")
     if as_of is not None:
         day = date.fromisoformat(as_of)
-        records = [r for r in records if _start_day(r["start"]) is not None and _start_day(r["start"]) <= day]
+        if kind == "role":
+            records = [r for r in records if _covers(r, day)]
+        else:
+            records = [r for r in records if _start_day(r["start"]) is not None and _start_day(r["start"]) <= day]
     records.sort(key=lambda r: (_start_day(r["start"]) or date.max, r["text"]))
     return {"entity": _node(node), "records": records}
+
+
+def _moment(text):
+    value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _stamp(value=None):
+    return (value or datetime.now(timezone.utc)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _sentences(text):
+    return [p.strip() for p in text.replace("\n", " ").split(". ") if len(p.strip()) > 20]
+
+
+def _squash(text):
+    return " ".join(text.split())
+
+
+def add_source(title, text):
+    title = " ".join(check_text(title, 200, "title").replace("_", " ").split())
+    text = check_text(text, 40000, "text")
+    if not title:
+        raise InputError("title is too short")
+    _live_count[0] += 1
+    n = _live_count[0]
+    screened_at = _stamp()
+    sentences = _sentences(text)
+    rows, items = [], []
+    for i, (relation, obj, start, end, _, fallback) in enumerate(SAMPLE_FACTS):
+        quote = sentences[i] if i < len(sentences) else fallback
+        verified = _squash(quote) in _squash(text)
+        tenure_id = f"tenure:live-{n}-{_slug(title)}-{i + 1:03d}"
+        rows.append({"subject": title, "relation": relation, "object": obj, "start": start, "end": end, "quote": quote, "quote_verified": verified, "tenure_id": tenure_id})
+        record = {
+            "text": f"{relation}: {obj}",
+            "start": start,
+            "end": end,
+            "quote": quote,
+            "source_id": _slug(title),
+            "source_title": title,
+            "source_url": None,
+            "published_at": None,
+            "quote_verified": verified,
+        }
+        items.append({"record": record, "tenure_id": tenure_id, "changed_at": _stamp()})
+    known = any(_base_name(r["entity"]["name"]) == _base_name(title) for r in ROLE_ROWS)
+    node = {"id": "person:" + _slug(title), "name": title, "type": "person"}
+    entry = _LIVE.setdefault(title.lower(), {"entity": node, "items": []})
+    entry["items"].extend(items)
+    objects = [f[1] for f in SAMPLE_FACTS]
+    tokens_in = 900 + len(text) // 4
+    tokens_out = 60 + 70 * len(rows)
+    ms = 3800 + len(text) // 12
+    return {
+        "source_id": _slug(title),
+        "screened_at": screened_at,
+        "steps": [
+            {"name": "extract", "ms": ms, "detail": f"{tokens_in} tokens in, {tokens_out} tokens out"},
+            {"name": "parse", "ms": 3, "detail": f"{len(rows)} facts, {len(rows)} dated, {sum(r['quote_verified'] for r in rows)} quotes found word for word on the page"},
+            {"name": "resolve", "ms": 41, "detail": f"{len(objects) + (0 if known else 1)} new entities, {1 if known else 0} already in the graph"},
+            {"name": "write", "ms": 96, "detail": f"{len(rows)} tenures, {2 * len(rows)} relations"},
+            {"name": "index", "ms": 12, "detail": "1 excerpt chunks ready for answers"},
+        ],
+        "facts": rows,
+        "entities": {"created": ([] if known else [title]) + objects, "matched": [title] if known else []},
+        "written": {"tenures": len(rows), "relations": 2 * len(rows)},
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "cost_usd": _cost(tokens_in, tokens_out),
+        "model": MODEL,
+    }
+
+
+def changes(name, since):
+    moment = _moment(since)
+    lowered = name.strip().lower()
+    rows = [r for r in ROLE_ROWS if _base_name(r["entity"]["name"]) == _base_name(lowered) or r["entity"]["name"].lower() == lowered]
+    live = _LIVE.get(lowered)
+    if not rows and not live:
+        raise LookupError(name)
+    node = rows[0]["entity"] if rows else live["entity"]
+    added, revised, retired = [], [], []
+    if rows and moment < _moment(LOADED_AT):
+        loaded, number = [], 0
+        for row in rows:
+            for rec in row["records"]:
+                number += 1
+                loaded.append({**_role_record(row, rec), "tenure_id": _tenure_node(row, number)["id"], "changed_at": LOADED_AT})
+        if len(loaded) >= 3:
+            added, revised, retired = loaded[:-2], loaded[-2:-1], loaded[-1:]
+        else:
+            added = loaded
+    if live:
+        added += [{**item["record"], "tenure_id": item["tenure_id"], "changed_at": item["changed_at"]} for item in live["items"] if _moment(item["changed_at"]) > moment]
+    return {"entity": _node(node), "since": since, "until": _stamp(), "added": added, "revised": revised, "retired": retired}
 
 
 ROLE_EXAMPLES = (

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_text, find_entity
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_since, check_text, find_entity
 from dossier.mcp_server import build_mcp
 
 log = logging.getLogger("dossier")
@@ -23,6 +23,10 @@ core = importlib.import_module("dossier.stub_core" if STUB else "dossier.core")
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 ASK_LIMIT = int(os.environ.get("DOSSIER_ASK_PER_MIN", "20"))
 MCP_LIMIT = int(os.environ.get("DOSSIER_MCP_PER_MIN", "60"))
+SOURCE_LIMIT = int(os.environ.get("DOSSIER_SOURCE_PER_MIN", "5"))
+MAX_TITLE = 200
+MAX_SOURCE = 40000
+MAX_SINCE = 40
 TRUST_PROXY = bool(os.environ.get("DOSSIER_TRUST_PROXY"))
 MAX_KEYS = 10000
 
@@ -57,6 +61,7 @@ class Limiter:
 
 ask_limiter = Limiter(ASK_LIMIT)
 mcp_limiter = Limiter(MCP_LIMIT)
+source_limiter = Limiter(SOURCE_LIMIT)
 
 
 def client_ip(request):
@@ -78,6 +83,11 @@ class AskBody(BaseModel):
         return check_date(value)
 
 
+class SourceBody(BaseModel):
+    title: str = Field(min_length=1, max_length=MAX_TITLE)
+    text: str = Field(min_length=1, max_length=MAX_SOURCE)
+
+
 mcp = build_mcp(core)
 mcp_app = mcp.streamable_http_app()
 
@@ -97,6 +107,8 @@ async def rate_limit(request: Request, call_next):
     limiter = None
     if path == "/api/ask" and request.method == "POST":
         limiter = ask_limiter
+    elif path == "/api/sources" and request.method == "POST":
+        limiter = source_limiter
     elif path.startswith("/mcp") and request.method == "POST":
         limiter = mcp_limiter
     if limiter is not None and not limiter.allow(client_ip(request)):
@@ -128,6 +140,22 @@ def api_ask(body: AskBody):
 def api_entity(name: str = Query(min_length=1, max_length=MAX_NAME), kind: Kind = "role", as_of: str | None = None):
     def lookup():
         return find_entity(core, name.strip(), kind, check_date(as_of))
+
+    return run(lookup)
+
+
+@app.post("/api/sources")
+def api_sources(body: SourceBody):
+    def add():
+        return core.add_source(check_text(body.title, MAX_TITLE, "title"), check_text(body.text, MAX_SOURCE, "text"))
+
+    return run(add)
+
+
+@app.get("/api/changes")
+def api_changes(name: str = Query(min_length=1, max_length=MAX_NAME), since: str = Query(min_length=1, max_length=MAX_SINCE)):
+    def lookup():
+        return core.changes(check_text(name, MAX_NAME, "name"), check_since(since))
 
     return run(lookup)
 

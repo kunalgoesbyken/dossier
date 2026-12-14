@@ -6,13 +6,15 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_text, find_entity, need_date
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_since, check_text, find_entity, need_date
 
 log = logging.getLogger("dossier")
 
 INSTRUCTIONS = (
     "Dossier answers know-your-customer questions with receipts. Every answer comes with the graph path, "
-    "the dates and the exact source sentence. Dates are ISO (YYYY-MM-DD)."
+    "the dates and the exact source sentence, and each record says whether that sentence was found word for word "
+    "in its source (quote_verified). When it cannot answer it says so and reports what it looked for. "
+    "Dates are ISO (YYYY-MM-DD). All tools are read-only."
 )
 FAILED = "The answer service failed. Try again."
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
@@ -57,6 +59,11 @@ def timeline(core, name, as_of):
         return find_entity(core, name, "media", day)
 
 
+def changes_since(core, name, since):
+    name = check_text(name, MAX_NAME, "name")
+    return core.changes(name, check_since(since))
+
+
 def build_mcp(core):
     mcp = FastMCP(
         "dossier",
@@ -69,17 +76,22 @@ def build_mcp(core):
 
     @mcp.tool()
     async def check_role(name: str, date: str) -> dict:
-        """What role, team, employer or owner did this person or organisation hold on a date? Returns the answer, the path, and the dated source sentences."""
+        """What position or role did this person or organisation hold on a date? Returns the answer, the graph path, and the dated source sentences with quote_verified. If no record covers the date it abstains and reports what it looked for."""
         return await guarded(role_on_date, core, name, date)
 
     @mcp.tool()
     async def ask_media(question: str, as_of: str | None = None) -> dict:
-        """Ask a question that needs several news articles. Set as_of to use only articles published up to that date."""
+        """Ask a question that needs several news articles. Returns the answer, the articles used as the path, and their dated sentences with quote_verified. Set as_of to use only articles published up to that date."""
         return await guarded(media_question, core, question, as_of)
 
     @mcp.tool()
     async def entity_timeline(name: str, as_of: str | None = None) -> dict:
-        """List every dated record for a person or organisation, oldest first. Set as_of to hide records that start after that date."""
+        """List every dated record for a person or organisation, oldest first, each with quote_verified. Set as_of to keep only the records in force on that date (people and organisations) or published up to it (news)."""
         return await guarded(timeline, core, name, as_of)
+
+    @mcp.tool()
+    async def changes(name: str, since: str) -> dict:
+        """List what the graph learned about a person or organisation since a date or UTC timestamp (2026-12-01 or 2026-12-01T10:30:00Z): records added, revised and retired, each with its tenure_id and changed_at. The time is when the graph recorded the record, not when the role began. Read-only."""
+        return await guarded(changes_since, core, name, since)
 
     return mcp

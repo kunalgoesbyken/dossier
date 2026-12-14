@@ -46,6 +46,10 @@
     {
      "name": "page",
      "type": "string"
+    },
+    {
+     "name": "quote_ok",
+     "type": "boolean"
     }
    ]
   }

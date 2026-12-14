@@ -37,6 +37,10 @@ if [ "$ready" -ne 1 ]; then
 fi
 
 cd /app
+if [ -n "${CODESPACE_NAME:-}" ]; then
+  export DOSSIER_ALLOWED_HOSTS="${DOSSIER_ALLOWED_HOSTS:-${CODESPACE_NAME}-${PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}}"
+  export DOSSIER_TRUST_PROXY=1
+fi
 if [ "${DOSSIER_SKIP_LOAD:-0}" != "1" ] && [ -f scripts/load_graphs.py ]; then
   python -m scripts.load_graphs
 fi

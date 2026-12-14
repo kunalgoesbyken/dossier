@@ -1,0 +1,16 @@
+A: n=179 EM=0.352 [0.279,0.419] F1=0.408 abstain=0.43 ctx=991 gold_in_ctx=0.77 p50=0.67s $/q=0.00170
+B: n=179 EM=0.413 [0.341,0.492] F1=0.491 abstain=0.32 ctx=992 gold_in_ctx=0.85 p50=1.80s $/q=0.00170
+C: n=179 EM=0.436 [0.358,0.508] F1=0.505 abstain=0.32 ctx=1821 gold_in_ctx=0.87 p50=0.68s $/q=0.00299
+D: n=179 EM=0.397 [0.324,0.469] F1=0.494 abstain=0.21 ctx=173 gold_in_ctx=0.69 p50=1.58s $/q=0.00167
+Dx: n=179 EM=0.453 [0.380,0.525] F1=0.555 abstain=0.18 ctx=975 gold_in_ctx=0.84 p50=2.06s $/q=0.00292
+E: n=179 EM=0.330 [0.263,0.402] F1=0.416 abstain=0.36 ctx=963 gold_in_ctx=0.82 p50=2.00s $/q=0.00291
+D vs A: only D right 28, only A right 20, McNemar p=0.3123
+D vs B: only D right 23, only B right 26, McNemar p=0.7754
+D vs C: only D right 20, only C right 27, McNemar p=0.3817
+D vs Dx: only D right 8, only Dx right 18, McNemar p=0.0755
+D vs E: only D right 31, only E right 19, McNemar p=0.1189
+Dx vs A: only Dx right 30, only A right 12, McNemar p=0.0079
+Dx vs B: only Dx right 24, only B right 17, McNemar p=0.3489
+Dx vs C: only Dx right 20, only C right 17, McNemar p=0.7428
+Dx vs D: only Dx right 18, only D right 8, McNemar p=0.0755
+Dx vs E: only Dx right 33, only E right 11, McNemar p=0.0013
