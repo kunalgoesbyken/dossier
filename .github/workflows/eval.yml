@@ -6,6 +6,13 @@ on:
         description: command to run
         required: true
         type: string
+      seed_run:
+        description: run id whose results and cache to start from
+        required: false
+        type: string
+permissions:
+  actions: read
+  contents: read
 jobs:
   eval:
     runs-on: ubuntu-latest
@@ -47,6 +54,11 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:9090/readyz && break; sleep 2; done
       - name: data
         run: make data
+      - name: seed
+        if: inputs.seed_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.seed_run }} -n results -D . && ls cache/llm | wc -l
       - name: run
         run: ${{ inputs.cmd }}
       - uses: actions/upload-artifact@v4

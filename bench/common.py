@@ -44,10 +44,17 @@ def llm(system, user, tag, max_tokens=400):
     if OFFLINE: raise RuntimeError(f"offline and not cached: {tag}")
     import anthropic
     with _lock:
-        if _client is None: _client = anthropic.Anthropic(max_retries=6)
-    t0 = time.time()
-    r = _client.messages.create(model=MODEL, max_tokens=max_tokens, thinking={"type": "disabled"}, system=system,
-                                messages=[{"role": "user", "content": user}])
+        if _client is None: _client = anthropic.Anthropic(max_retries=0)
+    for attempt in range(40):
+        t0 = time.time()
+        try:
+            r = _client.messages.create(model=MODEL, max_tokens=max_tokens, thinking={"type": "disabled"}, system=system,
+                                        messages=[{"role": "user", "content": user}])
+            break
+        except (anthropic.RateLimitError, anthropic.APIConnectionError, anthropic.InternalServerError, anthropic.OverloadedError) as e:
+            if attempt == 39: raise
+            wait = getattr(getattr(e, "response", None), "headers", {}).get("retry-after")
+            time.sleep(float(wait) if wait else min(60, 2 ** min(attempt, 6)) + random.random() * 3)
     lat = time.time() - t0
     text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip()
     rec = dict(tag=tag, text=text, inp=r.usage.input_tokens, out=r.usage.output_tokens, lat=round(lat, 3), stop=r.stop_reason, ts=time.time())
