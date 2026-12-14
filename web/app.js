@@ -1,5 +1,6 @@
 const DAY = 864e5;
 const MAX_CHAINS = 4;
+const CHIP_CHARS = 60;
 
 const KINDS = {
   role: {
@@ -105,6 +106,11 @@ function setKind(kind) {
   loadExamples(kind);
 }
 
+function chipLabel(ex) {
+  if (ex.label) return ex.label;
+  return ex.question.length > CHIP_CHARS ? `${ex.question.slice(0, CHIP_CHARS).trimEnd()}…` : ex.question;
+}
+
 async function loadExamples(kind) {
   const list = $("#tries");
   try {
@@ -115,7 +121,7 @@ async function loadExamples(kind) {
   if (kind !== state.kind) return;
   list.replaceChildren(
     ...examplesCache[kind].slice(0, 4).map((ex) =>
-      h("li", null, h("button", { class: "try", type: "button", title: ex.question, text: ex.label || ex.question, onclick: () => runExample(ex) }))
+      h("li", null, h("button", { class: "try", type: "button", title: ex.question, text: chipLabel(ex), onclick: () => runExample(ex) }))
     )
   );
 }
@@ -495,10 +501,62 @@ function pctText(value) {
   return `${Math.round(value * 100)}`;
 }
 
+const REFERENCE_KEYS = new Set(["C", "E"]);
+
+function pValue(p) {
+  return p < 0.001 ? "under 0.001" : p.toFixed(3);
+}
+
+function costCell(arm) {
+  const build = arm.cost_per_q_with_ingest;
+  const extra = build != null && build > arm.cost_per_q ? h("span", { class: "sub", text: `${money(build)} with graph build` }) : null;
+  return h("td", { class: "num", "data-label": "Cost per question" }, h("span", { text: money(arm.cost_per_q) }), extra);
+}
+
+function armRow(arm, bench, headlineKey) {
+  const total = arm.n || bench.n;
+  const correct = arm.correct != null ? arm.correct : Math.round(arm.accuracy * total);
+  const ref = REFERENCE_KEYS.has(arm.key);
+  const ours = !ref && (arm.key === headlineKey || (!headlineKey && /dossier/i.test(arm.arm)));
+  return h(
+    "tr",
+    { class: ours ? "is-ours" : ref ? "is-ref" : null },
+    h("th", { scope: "row", "data-label": "Method", text: arm.arm }),
+    h(
+      "td",
+      { "data-label": "Accuracy, 95% range" },
+      h(
+        "div",
+        { class: "score" },
+        h("span", { class: "score-text" }, `${correct}/${total}, ${pctText(arm.accuracy)}% `, h("span", { text: `(${pctText(arm.ci_low)} to ${pctText(arm.ci_high)})` })),
+        h(
+          "span",
+          { class: "range", role: "img", "aria-label": `${pctText(arm.accuracy)} percent, range ${pctText(arm.ci_low)} to ${pctText(arm.ci_high)}` },
+          h("i", { style: `left:${arm.ci_low * 100}%;width:${(arm.ci_high - arm.ci_low) * 100}%` }),
+          h("b", { style: `left:${arm.accuracy * 100}%` })
+        )
+      )
+    ),
+    h("td", { class: "num", "data-label": "Context tokens", text: Number(arm.ctx_tokens).toLocaleString("en-US") }),
+    costCell(arm),
+    h("td", { class: "num", "data-label": "Median time", text: duration(arm.latency_p50_ms) })
+  );
+}
+
+function testLines(bench, headlineKey) {
+  const names = Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
+  const lines = (bench.tests || []).map((t) =>
+    h("li", { text: `Against ${names[t.vs] || t.vs}: Dossier alone was right on ${t.only_graph} questions, the other alone on ${t.only_baseline} (p ${t.p < 0.001 ? "" : "= "}${pValue(t.p)}).` })
+  );
+  return lines.length ? h("div", { class: "bench-tests" }, h("p", { class: "label", text: "Paired tests on the same questions" }), h("ul", null, lines)) : null;
+}
+
 function renderStats(data) {
   const box = $("#bench");
   box.replaceChildren(
     ...data.benchmarks.map((bench) => {
+      const keys = bench.arms.map((arm) => arm.key);
+      const headlineKey = keys.includes("Dx") ? "Dx" : keys.includes("D") ? "D" : null;
       const head = h(
         "div",
         { class: "bench-head" },
@@ -506,33 +564,6 @@ function renderStats(data) {
         h("p", { class: "label", text: bench.metric || `${bench.n} questions` }),
         bench.status === "pilot" ? h("span", { class: "pilot", text: "Pilot, not final" }) : null
       );
-      const rows = bench.arms.map((arm) => {
-        const correct = arm.correct != null ? arm.correct : Math.round(arm.accuracy * bench.n);
-        const ours = /dossier/i.test(arm.arm);
-        return h(
-          "tr",
-          { class: ours ? "is-ours" : null },
-          h("th", { scope: "row", "data-label": "Method", text: arm.arm }),
-          h(
-            "td",
-            { "data-label": "Accuracy, 95% range" },
-            h(
-              "div",
-              { class: "score" },
-              h("span", { class: "score-text" }, `${correct}/${bench.n}, ${pctText(arm.accuracy)}% `, h("span", { text: `(${pctText(arm.ci_low)} to ${pctText(arm.ci_high)})` })),
-              h(
-                "span",
-                { class: "range", role: "img", "aria-label": `${pctText(arm.accuracy)} percent, range ${pctText(arm.ci_low)} to ${pctText(arm.ci_high)}` },
-                h("i", { style: `left:${arm.ci_low * 100}%;width:${(arm.ci_high - arm.ci_low) * 100}%` }),
-                h("b", { style: `left:${arm.accuracy * 100}%` })
-              )
-            )
-          ),
-          h("td", { class: "num", "data-label": "Context tokens", text: Number(arm.ctx_tokens).toLocaleString("en-US") }),
-          h("td", { class: "num", "data-label": "Cost per question", text: money(arm.cost_per_q) }),
-          h("td", { class: "num", "data-label": "Median time", text: duration(arm.latency_p50_ms) })
-        );
-      });
       const table = h(
         "table",
         null,
@@ -541,9 +572,9 @@ function renderStats(data) {
           null,
           h("tr", null, h("th", { text: "Method" }), h("th", { text: "Accuracy, 95% range" }), h("th", { class: "num", text: "Context tokens" }), h("th", { class: "num", text: "Cost per question" }), h("th", { class: "num", text: "Median time" }))
         ),
-        h("tbody", null, rows)
+        h("tbody", null, bench.arms.map((arm) => armRow(arm, bench, headlineKey)))
       );
-      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table));
+      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table), testLines(bench, headlineKey));
     })
   );
 }

@@ -4,7 +4,6 @@ import os
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_text, find_entity
 from dossier.mcp_server import build_mcp
 
 log = logging.getLogger("dossier")
@@ -24,7 +24,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 ASK_LIMIT = int(os.environ.get("DOSSIER_ASK_PER_MIN", "20"))
 MCP_LIMIT = int(os.environ.get("DOSSIER_MCP_PER_MIN", "60"))
 TRUST_PROXY = bool(os.environ.get("DOSSIER_TRUST_PROXY"))
-MAX_QUESTION = 1000
+MAX_KEYS = 10000
 
 Kind = Literal["role", "media"]
 
@@ -43,9 +43,16 @@ class Limiter:
         if len(queue) >= self.limit:
             return False
         queue.append(now)
-        if len(self.hits) > 10000:
-            self.hits = defaultdict(deque, {k: v for k, v in self.hits.items() if v})
+        if len(self.hits) > MAX_KEYS:
+            self.prune(now)
         return True
+
+    def prune(self, now):
+        live = {k: v for k, v in self.hits.items() if v and now - v[-1] <= self.window}
+        if len(live) > MAX_KEYS:
+            newest = sorted(live.items(), key=lambda item: item[1][-1], reverse=True)[:MAX_KEYS]
+            live = dict(newest)
+        self.hits = defaultdict(deque, live)
 
 
 ask_limiter = Limiter(ASK_LIMIT)
@@ -60,18 +67,8 @@ def client_ip(request):
     return request.client.host if request.client else "unknown"
 
 
-def check_date(value):
-    if value is None or value == "":
-        return None
-    try:
-        date.fromisoformat(value)
-    except ValueError:
-        raise ValueError("as_of must be a date like 2019-06-30")
-    return value
-
-
 class AskBody(BaseModel):
-    question: str = Field(min_length=3, max_length=MAX_QUESTION)
+    question: str = Field(min_length=MIN_QUESTION, max_length=MAX_QUESTION)
     kind: Kind
     as_of: str | None = None
 
@@ -110,9 +107,9 @@ async def rate_limit(request: Request, call_next):
 def run(fn, *args):
     try:
         return fn(*args)
-    except LookupError as exc:
-        raise HTTPException(404, f"No record for {exc}")
-    except ValueError as exc:
+    except LookupError:
+        raise HTTPException(404, "No record for that name.")
+    except InputError as exc:
         raise HTTPException(422, str(exc))
     except Exception:
         log.exception("core call failed")
@@ -121,16 +118,18 @@ def run(fn, *args):
 
 @app.post("/api/ask")
 def api_ask(body: AskBody):
-    return run(core.ask, body.question.strip(), body.kind, body.as_of)
+    def answer():
+        return core.ask(check_text(body.question, MAX_QUESTION, "question", MIN_QUESTION), body.kind, body.as_of)
+
+    return run(answer)
 
 
 @app.get("/api/entity")
-def api_entity(name: str = Query(min_length=1, max_length=200), kind: Kind = "role", as_of: str | None = None):
-    try:
-        as_of = check_date(as_of)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-    return run(core.entity, name, kind, as_of)
+def api_entity(name: str = Query(min_length=1, max_length=MAX_NAME), kind: Kind = "role", as_of: str | None = None):
+    def lookup():
+        return find_entity(core, name.strip(), kind, check_date(as_of))
+
+    return run(lookup)
 
 
 @app.get("/api/examples")

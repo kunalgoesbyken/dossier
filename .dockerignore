@@ -1,0 +1,13 @@
+.git
+.github
+.hallmark
+.env
+__pycache__
+*.pyc
+data
+cache
+graphs
+docs
+results/*.jsonl
+results/*.meta.json
+results/*.summary.txt

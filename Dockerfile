@@ -1,0 +1,49 @@
+FROM ghcr.io/hydra-db/hydradb:0.5.0
+
+USER root
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONUTF8=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
+    HOME=/tmp \
+    FASTEMBED_CACHE_PATH=/opt/models/fastembed \
+    TIKTOKEN_CACHE_DIR=/opt/models/tiktoken
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-venv git curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3 -m venv /opt/venv
+
+WORKDIR /app
+
+COPY requirements.txt requirements-app.txt ./
+RUN pip install "selfgraph[kuzu] @ git+https://github.com/hydra-db/selfgraph@ab2c77b" \
+      -r requirements.txt -r requirements-app.txt
+
+RUN mkdir -p /opt/models && \
+    python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); import tiktoken; tiktoken.get_encoding('cl100k_base')" && \
+    chown -R 1000:1000 /opt/models
+
+COPY bench ./bench
+COPY dossier ./dossier
+COPY scripts ./scripts
+COPY web ./web
+COPY results ./results
+COPY Makefile ./
+
+RUN sed -i 's/\r$//' scripts/serve.sh && chmod +x scripts/serve.sh && \
+    chown -R 1000:1000 /app /var/cache/slatedb /tmp/graph
+
+ENV DOSSIER_STORE=hydradb \
+    HYDRADB_URI=bolt://127.0.0.1:7687 \
+    DOSSIER_TRUST_PROXY=1 \
+    PORT=7860
+
+USER 1000:1000
+EXPOSE 7860
+ENTRYPOINT ["/app/scripts/serve.sh"]
+CMD []

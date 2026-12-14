@@ -1,18 +1,60 @@
+import logging
+import os
+
 import anyio
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
+
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_text, find_entity, need_date
+
+log = logging.getLogger("dossier")
 
 INSTRUCTIONS = (
     "Dossier answers know-your-customer questions with receipts. Every answer comes with the graph path, "
     "the dates and the exact source sentence. Dates are ISO (YYYY-MM-DD)."
 )
+FAILED = "The answer service failed. Try again."
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 
 
-def _timeline(core, name, as_of):
+def security_settings():
+    configured = [h.strip() for h in os.environ.get("DOSSIER_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    hosts = [f"{h}:*" for h in LOCAL_HOSTS] + [x for h in configured for x in (h, f"{h}:*")]
+    origins = [f"http://{h}:*" for h in LOCAL_HOSTS] + [f"{scheme}://{h}" for h in configured for scheme in ("https", "http")]
+    return TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=origins)
+
+
+async def guarded(fn, *args):
     try:
-        return core.entity(name, "role", as_of)
+        return await anyio.to_thread.run_sync(fn, *args)
+    except InputError as exc:
+        raise ToolError(str(exc))
     except LookupError:
-        return core.entity(name, "media", as_of)
+        raise ToolError("No record for that name.")
+    except Exception:
+        log.exception("mcp tool failed")
+        raise ToolError(FAILED)
+
+
+def role_on_date(core, name, date):
+    name = check_text(name, MAX_NAME, "name")
+    day = need_date(date)
+    return core.ask(f"What position did {name} hold on {day}?", "role", day)
+
+
+def media_question(core, question, as_of):
+    question = check_text(question, MAX_QUESTION, "question", MIN_QUESTION)
+    return core.ask(question, "media", check_date(as_of))
+
+
+def timeline(core, name, as_of):
+    name = check_text(name, MAX_NAME, "name")
+    day = check_date(as_of)
+    try:
+        return find_entity(core, name, "role", day)
+    except LookupError:
+        return find_entity(core, name, "media", day)
 
 
 def build_mcp(core):
@@ -22,23 +64,22 @@ def build_mcp(core):
         streamable_http_path="/mcp",
         stateless_http=True,
         json_response=True,
-        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        transport_security=security_settings(),
     )
 
     @mcp.tool()
     async def check_role(name: str, date: str) -> dict:
         """What role, team, employer or owner did this person or organisation hold on a date? Returns the answer, the path, and the dated source sentences."""
-        question = f"What position did {name} hold on {date}?"
-        return await anyio.to_thread.run_sync(core.ask, question, "role", date)
+        return await guarded(role_on_date, core, name, date)
 
     @mcp.tool()
     async def ask_media(question: str, as_of: str | None = None) -> dict:
         """Ask a question that needs several news articles. Set as_of to use only articles published up to that date."""
-        return await anyio.to_thread.run_sync(core.ask, question, "media", as_of)
+        return await guarded(media_question, core, question, as_of)
 
     @mcp.tool()
     async def entity_timeline(name: str, as_of: str | None = None) -> dict:
         """List every dated record for a person or organisation, oldest first. Set as_of to hide records that start after that date."""
-        return await anyio.to_thread.run_sync(_timeline, core, name, as_of)
+        return await guarded(timeline, core, name, as_of)
 
     return mcp

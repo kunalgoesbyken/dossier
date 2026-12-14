@@ -164,13 +164,19 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
 .bench-wrap { overflow-x: auto; }
 .bench table { width: 100%; border-collapse: collapse; min-width: 44rem; }
 .bench th { text-align: left; font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); padding: var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); white-space: nowrap; }
-.bench tbody th { font-size: var(--text-md); color: var(--color-ink); }
+.bench tbody th { font-size: var(--text-md); color: var(--color-ink); white-space: normal; }
 .bench td { padding: var(--space-md) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; font-variant-numeric: tabular-nums slashed-zero; }
 .bench tr:last-child td { border-bottom: 0; }
-.bench tr.is-ours td { background: var(--color-paper-3); }
-.bench tr.is-ours td:first-child { box-shadow: inset 2px 0 0 var(--color-accent); }
+.bench tr.is-ours th, .bench tr.is-ours td { background: var(--color-paper-3); }
+.bench tr.is-ours th { box-shadow: inset 2px 0 0 var(--color-accent); }
 .bench td.num, .bench th.num { text-align: right; }
 .bench td.num { font-family: var(--font-outlier); font-size: var(--text-sm); }
+.bench tr.is-ref th, .bench tr.is-ref td, .bench tr.is-ref .score-text { color: var(--color-muted); }
+.bench tr.is-ref .range b { background: var(--color-muted); }
+.bench tr.is-ref .range i { background: transparent; border-style: dashed; border-color: var(--color-muted); }
+.bench td .sub { display: block; font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-muted); }
+.bench-tests { padding: var(--space-md) var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-xs); }
+.bench-tests ul { margin: 0; padding-left: var(--space-lg); color: var(--color-ink-2); font-size: var(--text-sm); display: grid; gap: var(--space-2xs); }
 .score { display: grid; gap: var(--space-xs); min-width: 13rem; }
 .score-text { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); }
 .score-text span { color: var(--color-muted); }
@@ -220,10 +226,12 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
   .bench tr:last-child { border-bottom: 0; }
   .bench tbody th, .bench td { padding: 0; border: 0; text-align: left; }
   .bench td.num { display: flex; justify-content: space-between; gap: var(--space-md); text-align: right; }
+  .bench td.num { flex-wrap: wrap; }
+  .bench td .sub { flex: 1 0 100%; text-align: right; }
   .bench td.num::before { content: attr(data-label); font-family: var(--font-body); color: var(--color-muted); text-align: left; }
-  .bench tr.is-ours td { background: none; }
+  .bench tr.is-ours th, .bench tr.is-ours td { background: none; }
   .bench tr.is-ours { background: var(--color-paper-3); box-shadow: inset 2px 0 0 var(--color-accent); }
-  .bench tr.is-ours td:first-child { box-shadow: none; }
+  .bench tr.is-ours th { box-shadow: none; }
   .score { min-width: 0; }
   .nav .container { min-height: 56px; }
   .hero h1 { font-size: var(--text-3xl); }
@@ -246,7 +254,7 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
   .reading { padding: var(--space-md); }
   .trail { padding-left: var(--space-lg); }
   .step::before { left: calc(var(--space-lg) * -1 - 4px); }
-  .bench-head, .bench th, .bench tbody th { font-size: var(--text-md); color: var(--color-ink); }
+  .bench-head, .bench th, .bench tbody th { font-size: var(--text-md); color: var(--color-ink); white-space: normal; }
 .bench td { padding-inline: var(--space-md); }
   .foot .container { grid-template-columns: minmax(0, 1fr); }
   .proof-foot { align-items: flex-start; }
