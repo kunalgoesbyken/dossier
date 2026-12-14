@@ -31,6 +31,7 @@ SEED_DIR = os.path.join(APP_DIR, "data", "sample_case", "extractions")
 
 LIVE_MODEL = os.environ.get("DOSSIER_LIVE_MODEL", "gemini-3.5-flash-lite")
 FALLBACK_MODEL = os.environ.get("DOSSIER_FALLBACK_MODEL", "gemini-3.5-flash")
+ANTHROPIC_MODEL = os.environ.get("DOSSIER_ANTHROPIC_MODEL", "claude-haiku-5-5")
 PRICE_IN, PRICE_OUT = 0.10, 0.40
 GRAPHS = {"role": os.environ.get("DOSSIER_ROLE_GRAPH", "timeqa_test"), "media": os.environ.get("DOSSIER_MEDIA_GRAPH", "mhrag_test"), "cases": os.environ.get("DOSSIER_CASE_GRAPH", "dossier_cases")}
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
@@ -75,6 +76,25 @@ def run_async(coro):
     return asyncio.run_coroutine_threadsafe(coro, _loop).result()
 
 
+def claude(system, user, max_tokens, timeout, started):
+    response = httpx.post(
+        "https://api.anthropic.com/v1/messages",
+        headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
+        timeout=timeout,
+        json={"model": ANTHROPIC_MODEL, "max_tokens": max_tokens, "temperature": 0, "system": system, "messages": [{"role": "user", "content": user}]},
+    )
+    response.raise_for_status()
+    data = response.json()
+    usage = data.get("usage", {})
+    return "".join(block.get("text", "") for block in data.get("content", [])).strip(), {
+        "inp": usage.get("input_tokens", 0),
+        "out": usage.get("output_tokens", 0),
+        "lat": time.time() - started,
+        "stop": data.get("stop_reason") or "end_turn",
+        "cached": False,
+    }
+
+
 def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
@@ -96,6 +116,8 @@ def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
             if response.status_code == 429 and len(models) > 1:
                 models.pop(0)
                 continue
+            if response.status_code == 429 and os.environ.get("ANTHROPIC_API_KEY"):
+                return claude(system, user, max_tokens, timeout, started)
             if response.status_code not in RETRY_STATUS or attempt == retries:
                 break
         time.sleep(2 ** (attempt + 1) + random.random())

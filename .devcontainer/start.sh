@@ -9,14 +9,17 @@ load() {
   [ -n "$v" ] && export "$1=$(printf %s "$v" | base64 -d)"
 }
 load GEMINI_API_KEY
+[ -z "${ANTHROPIC_API_KEY:-}" ] && [ -f "$HOME/.anthropic-key" ] && export ANTHROPIC_API_KEY=$(cat "$HOME/.anthropic-key")
 load CODESPACE_NAME
 for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 2; done
 docker pull "$IMAGE"
 docker rm -f dossier >/dev/null 2>&1 || true
-docker run -d --name dossier --restart unless-stopped -p 7860:7860 \
-  -e GEMINI_API_KEY -e CODESPACE_NAME -e GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN \
+rm -rf "$HOME/hydra-store"
+mkdir -m 777 "$HOME/hydra-store"
+docker run -d --name dossier --restart unless-stopped -p 7860:7860 -v "$HOME/hydra-store:/tmp/hydradb" \
+  -e DOSSIER_SKIP_LOAD=0 -e GEMINI_API_KEY -e ANTHROPIC_API_KEY -e CODESPACE_NAME -e GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN \
   "$IMAGE"
-for _ in $(seq 1 100); do curl -sf localhost:7860/api/health >/dev/null && break; sleep 3; done
+for _ in $(seq 1 300); do curl -sf localhost:7860/api/health >/dev/null && break; sleep 3; done
 curl -s -o /dev/null -H 'content-type: application/json' -d '{"question":"What position did John Bruton hold in Oct 1996?","kind":"role"}' localhost:7860/api/ask || true
 CF=$HOME/cloudflared
 [ -x "$CF" ] || { curl -fsSL -o "$CF" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x "$CF"; }

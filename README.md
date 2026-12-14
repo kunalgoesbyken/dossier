@@ -11,8 +11,15 @@ It works for any customer, not only famous ones: it reads what the customer hand
 Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph).
 
 - Live app: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev (GitHub shows a "development port" notice on the first visit; press Continue)
+- Backup link, no notice page: https://celebration-collaboration-share-polished.trycloudflare.com
 - Walkthrough video: WALKTHROUGH_URL
 - Benchmark harness: [`bench/`](bench), results: [`results/REPORT.md`](results/REPORT.md)
+
+## Hosting notes
+
+The live app runs on one free GitHub Codespace behind a free tunnel, so it has no uptime guarantee. If a link does not load, try the other one; the graphs reload at startup and a cold start takes about 6 minutes.
+
+Reading a new document or asking a question calls a Gemini model on the free tier, which has daily and per-minute limits. When the first model is limited the app falls back to a second one; if both are limited the page shows an error and you can try again in a minute. The sample case is stored with its model output, so it loads without a model call.
 
 ## Who it is for
 
