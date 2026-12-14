@@ -1,29 +1,16 @@
 {
   "name": "Dossier demo",
-  "image": "ghcr.io/kunalgoesbyken/hydra-prove-it:latest",
-  "overrideCommand": true,
-  "postStartCommand": "setsid nohup /app/scripts/serve.sh > /tmp/serve.log 2>&1 < /dev/null &",
-  "forwardPorts": [
-    7860
-  ],
-  "portsAttributes": {
-    "7860": {
-      "label": "Dossier",
-      "onAutoForward": "silent"
-    }
-  },
-  "hostRequirements": {
-    "cpus": 2,
-    "memory": "8gb"
-  },
-  "secrets": {
-    "GEMINI_API_KEY": {
-      "description": "Gemini key for live answers and source extraction"
-    }
-  },
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/sshd:1": {
-      "version": "latest"
-    }
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [7860],
+  "portsAttributes": {
+    "7860": { "label": "Dossier", "onAutoForward": "silent" }
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "secrets": {
+    "GEMINI_API_KEY": { "description": "Gemini key for live answers and source extraction" }
   }
 }
