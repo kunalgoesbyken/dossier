@@ -124,7 +124,7 @@ def register_case(case):
         while len(_cases) > MAX_CASES:
             dropped.append(_cases.popitem(last=False)[1])
     for old in dropped:
-        core.drop_pages(core.state()["src"], list(old["by_source"]))
+        forget_case(old)
 
 
 def ingest(case_id, subject, label, kind, text, origin, truncated=False):
@@ -200,13 +200,22 @@ def add_from_provider(case_id, name, query=None):
     return build_view(case, started, usages, None, cached)
 
 
+def forget_case(case):
+    pages = core.state()["src"]
+    for source in case["by_source"]:
+        text = pages.pages.get(source)
+        if text is not None:
+            core.forget_extraction(case["subject"], text)
+    core.drop_pages(pages, list(case["by_source"]))
+
+
 def delete_case(case_id):
     with core.live_slot(core.SCREEN_WAIT, BUSY):
         with _cases_lock:
             case = _cases.pop(case_id, None) if isinstance(case_id, str) else None
         if case is None:
             raise LookupError("case")
-        core.drop_pages(core.state()["src"], list(case["by_source"]))
+        forget_case(case)
     return {"deleted": True}
 
 

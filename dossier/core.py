@@ -24,7 +24,9 @@ from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyEr
 log = logging.getLogger("dossier")
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE_DIR = os.environ.get("DOSSIER_CACHE_DIR") or os.path.join(APP_DIR, "data", "extract_cache")
+EXT_MEM_MAX = 64
+_ext_mem = collections.OrderedDict()
+_ext_lock = threading.Lock()
 SEED_DIR = os.path.join(APP_DIR, "data", "sample_case", "extractions")
 
 LIVE_MODEL = os.environ.get("DOSSIER_LIVE_MODEL", "gemini-3.5-flash-lite")
@@ -113,31 +115,33 @@ def extract_call(system, user, tag, max_tokens):
     return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT, retries=2)
 
 
-def cache_path(subject, text):
-    key = hashlib.sha256("\n".join([LIVE_MODEL, tq.EXTRACT, subject, text]).encode("utf-8")).hexdigest()
-    return os.path.join(CACHE_DIR, key + ".json")
+def cache_key(subject, text):
+    return hashlib.sha256("\n".join([LIVE_MODEL, tq.EXTRACT, subject, text]).encode("utf-8")).hexdigest()
 
 
 def cached_extraction(subject, text):
-    name = os.path.basename(cache_path(subject, text))
-    for folder in (CACHE_DIR, SEED_DIR):
-        try:
-            with open(os.path.join(folder, name), encoding="utf-8") as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            continue
-    return None
+    key = cache_key(subject, text)
+    with _ext_lock:
+        hit = _ext_mem.get(key)
+    if hit is not None:
+        return copy.deepcopy(hit)
+    try:
+        with open(os.path.join(SEED_DIR, key + ".json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def save_extraction(subject, text, extraction):
-    path = cache_path(subject, text)
-    try:
-        os.makedirs(CACHE_DIR, exist_ok=True)
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(extraction, f)
-        os.replace(path + ".tmp", path)
-    except OSError as exc:
-        log.warning("extraction cache write failed: %s", exc)
+    with _ext_lock:
+        _ext_mem[cache_key(subject, text)] = extraction
+        while len(_ext_mem) > EXT_MEM_MAX:
+            _ext_mem.popitem(last=False)
+
+
+def forget_extraction(subject, text):
+    with _ext_lock:
+        _ext_mem.pop(cache_key(subject, text), None)
 
 
 def extract_document(subject, text, cache):

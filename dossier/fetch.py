@@ -14,6 +14,8 @@ MAX_BYTES = 2 * 1024 * 1024
 MAX_URL = 2000
 MAX_REDIRECTS = 3
 MAX_PDF_PAGES = 60
+MAX_PDF_CHARS = 400_000
+TRANSLATION_NETS = [ipaddress.ip_network(n) for n in ("64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001::/32")]
 TIMEOUT = 10
 HEADERS = {"User-Agent": "Dossier/1.0"}
 HTML_TYPES = {"text/html", "application/xhtml+xml"}
@@ -65,7 +67,14 @@ def pdf_text(data):
         reader = PdfReader(BytesIO(data))
         if reader.is_encrypted:
             raise InputError("That PDF is password protected.")
-        return tidy("\n".join(page.extract_text() or "" for page in reader.pages[:MAX_PDF_PAGES]))
+        parts, size = [], 0
+        for page in reader.pages[:MAX_PDF_PAGES]:
+            text = page.extract_text() or ""
+            parts.append(text)
+            size += len(text)
+            if size > MAX_PDF_CHARS:
+                break
+        return tidy("\n".join(parts))
     except InputError:
         raise
     except Exception:
@@ -119,6 +128,8 @@ def public_addresses(host):
     for info in infos:
         address = ipaddress.ip_address(info[4][0].split("%")[0])
         address = getattr(address, "ipv4_mapped", None) or address
+        if address.version == 6 and any(address in net for net in TRANSLATION_NETS):
+            raise InputError(NOT_ALLOWED)
         if not address.is_global or address.is_multicast:
             raise InputError(NOT_ALLOWED)
         addresses.append(address)
