@@ -62,7 +62,7 @@
      "abstain": 0.2001
     },
     {
-     "arm": "Dossier: graph facts + linked source page",
+     "arm": "Graph facts + linked source page (first version)",
      "key": "Dx",
      "n": 3078,
      "accuracy": 0.473,
@@ -88,40 +88,102 @@
      "latency_p50_ms": 1432,
      "latency_p95_ms": 2469,
      "abstain": 0.4165
+    },
+    {
+     "arm": "Graph facts ranked by date match",
+     "key": "F",
+     "n": 3078,
+     "accuracy": 0.4639,
+     "ci_low": 0.4461,
+     "ci_high": 0.4808,
+     "ctx_tokens": 170.3,
+     "cost_per_q": 0.001649,
+     "cost_per_q_with_ingest": 0.008522,
+     "latency_p50_ms": 1023,
+     "latency_p95_ms": 1321,
+     "abstain": 0.1036
+    },
+    {
+     "arm": "Dossier: graph facts ranked by date match + linked source page",
+     "key": "Fx",
+     "n": 3078,
+     "accuracy": 0.4698,
+     "ci_low": 0.4516,
+     "ci_high": 0.487,
+     "ctx_tokens": 876.9,
+     "cost_per_q": 0.002758,
+     "cost_per_q_with_ingest": 0.009631,
+     "latency_p50_ms": 1318,
+     "latency_p95_ms": 2189,
+     "abstain": 0.1036
     }
    ],
    "tests": [
     {
      "vs": "A",
-     "only_graph": 626,
-     "only_baseline": 271,
-     "p": 4.4527799088110164e-33
+     "only_graph": 726,
+     "only_baseline": 381,
+     "p": 1.9150609682480093e-25,
+     "diff": 0.1121,
+     "diff_low": 0.0913,
+     "diff_high": 0.1329
     },
     {
      "vs": "B",
-     "only_graph": 499,
-     "only_baseline": 248,
-     "p": 2.5831998463586156e-20
+     "only_graph": 590,
+     "only_baseline": 349,
+     "p": 3.405600849053789e-15,
+     "diff": 0.0783,
+     "diff_low": 0.0585,
+     "diff_high": 0.0971
     },
     {
      "vs": "C",
-     "only_graph": 503,
-     "only_baseline": 260,
-     "p": 9.899147819243303e-19
+     "only_graph": 605,
+     "only_baseline": 372,
+     "p": 8.831451419318203e-14,
+     "diff": 0.0757,
+     "diff_low": 0.0559,
+     "diff_high": 0.0958
     },
     {
      "vs": "D",
-     "only_graph": 196,
-     "only_baseline": 195,
-     "p": 1.0
+     "only_graph": 231,
+     "only_baseline": 240,
+     "p": 0.7124527450120346,
+     "diff": -0.0029,
+     "diff_low": -0.0169,
+     "diff_high": 0.0101
+    },
+    {
+     "vs": "Dx",
+     "only_graph": 232,
+     "only_baseline": 242,
+     "p": 0.679369826302079,
+     "diff": -0.0032,
+     "diff_low": -0.0166,
+     "diff_high": 0.0107
     },
     {
      "vs": "E",
-     "only_graph": 493,
-     "only_baseline": 248,
-     "p": 1.471466444225966e-19
+     "only_graph": 591,
+     "only_baseline": 356,
+     "p": 2.1244613344247e-14,
+     "diff": 0.0763,
+     "diff_low": 0.0569,
+     "diff_high": 0.0958
+    },
+    {
+     "vs": "F",
+     "only_graph": 101,
+     "only_baseline": 83,
+     "p": 0.20999553888817243,
+     "diff": 0.0058,
+     "diff_low": -0.0029,
+     "diff_high": 0.014
     }
    ],
+   "headline": "Fx",
    "screening": [
     {
      "key": "A",
@@ -181,7 +243,7 @@
     },
     {
      "key": "Dx",
-     "arm": "Dossier: graph facts + linked source page",
+     "arm": "Graph facts + linked source page (first version)",
      "f1": 0.5589,
      "answerable": 2613,
      "answerable_em": 0.47,
@@ -206,6 +268,100 @@
      "held_back": 0.6258,
      "one_date": 1411,
      "one_date_em": 0.3763
+    },
+    {
+     "key": "F",
+     "arm": "Graph facts ranked by date match",
+     "f1": 0.561,
+     "answerable": 2613,
+     "answerable_em": 0.501,
+     "missed": 0.0765,
+     "missed_low": 0.0666,
+     "missed_high": 0.0873,
+     "unanswerable": 465,
+     "held_back": 0.2559,
+     "one_date": 1411,
+     "one_date_em": 0.4458
+    },
+    {
+     "key": "Fx",
+     "arm": "Dossier: graph facts ranked by date match + linked source page",
+     "f1": 0.5662,
+     "answerable": 2613,
+     "answerable_em": 0.5078,
+     "missed": 0.0765,
+     "missed_low": 0.0666,
+     "missed_high": 0.0873,
+     "unanswerable": 465,
+     "held_back": 0.2559,
+     "one_date": 1411,
+     "one_date_em": 0.455
+    }
+   ],
+   "forms": [
+    {
+     "key": "A",
+     "arm": "Plain vector RAG",
+     "one date": 0.3494,
+     "between": 0.3524,
+     "before": 0.3452,
+     "after": 0.4373
+    },
+    {
+     "key": "B",
+     "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
+     "one date": 0.3756,
+     "between": 0.4002,
+     "before": 0.3611,
+     "after": 0.4677
+    },
+    {
+     "key": "C",
+     "arm": "Full page given (oracle, not retrieval)",
+     "one date": 0.3792,
+     "between": 0.3993,
+     "before": 0.3333,
+     "after": 0.5095
+    },
+    {
+     "key": "D",
+     "arm": "Graph facts only",
+     "one date": 0.4621,
+     "between": 0.4965,
+     "before": 0.4087,
+     "after": 0.4867
+    },
+    {
+     "key": "Dx",
+     "arm": "Graph facts + linked source page (first version)",
+     "one date": 0.4621,
+     "between": 0.4913,
+     "before": 0.4127,
+     "after": 0.5095
+    },
+    {
+     "key": "E",
+     "arm": "Ablation: linked source page, graph facts removed",
+     "one date": 0.3763,
+     "between": 0.4045,
+     "before": 0.3452,
+     "after": 0.4829
+    },
+    {
+     "key": "F",
+     "arm": "Graph facts ranked by date match",
+     "one date": 0.4458,
+     "between": 0.4887,
+     "before": 0.4087,
+     "after": 0.5057
+    },
+    {
+     "key": "Fx",
+     "arm": "Dossier: graph facts ranked by date match + linked source page",
+     "one date": 0.455,
+     "between": 0.4861,
+     "before": 0.4325,
+     "after": 0.5133
     }
    ]
   },
@@ -276,22 +432,32 @@
      "vs": "A",
      "only_graph": 417,
      "only_baseline": 196,
-     "p": 2.597701707894135e-19
+     "p": 2.597701707894135e-19,
+     "diff": 0.0878,
+     "diff_low": 0.0695,
+     "diff_high": 0.1069
     },
     {
      "vs": "B",
      "only_graph": 373,
      "only_baseline": 265,
-     "p": 2.1796730351922372e-05
+     "p": 2.1796730351922372e-05,
+     "diff": 0.0429,
+     "diff_low": 0.0246,
+     "diff_high": 0.0624
     },
     {
      "vs": "B4k",
      "only_graph": 238,
      "only_baseline": 405,
-     "p": 4.616836438043453e-11
+     "p": 4.616836438043453e-11,
+     "diff": -0.0664,
+     "diff_low": -0.0855,
+     "diff_high": -0.0465
     }
-   ]
+   ],
+   "headline": "D"
   }
  ],
- "updated": "2026-12-15 01:00 India Standard Time"
+ "updated": "2026-12-15 04:01 India Standard Time"
 }

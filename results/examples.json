@@ -19,6 +19,12 @@
    "graph_answer": "President of France"
   },
   {
+   "question": "James Robert Dickson took which position before Dec 1875?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Member of the Legislative Assembly of Queensland for Enoggera"
+  },
+  {
    "question": "What position did Michael Cullen (politician) take in Oct 2001?",
    "as_of": null,
    "baseline_answer": "Chief finance spokesperson",
@@ -41,12 +47,6 @@
    "as_of": null,
    "baseline_answer": "unanswerable",
    "graph_answer": "Minister Without Portfolio"
-  },
-  {
-   "question": "Spyros Markezinis took which position in Apr 1953?",
-   "as_of": null,
-   "baseline_answer": "Minister of Finance (effectively)",
-   "graph_answer": "Minister of Finance"
   }
  ],
  "media": [

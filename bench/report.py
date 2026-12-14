@@ -14,6 +14,18 @@ def one_date(q): return not SPAN.search(q) and bool(ONE_DATE.search(q))
 
 def mean(xs): return float(np.mean(xs)) if xs else 0.0
 
+def form(q):
+    if re.search(r"\bbetween\b|\bfrom\b.+\bto\b", q, re.I): return "between"
+    for w in ("before", "after"):
+        if re.search(rf"\b{w}\b", q, re.I): return w
+    return "one date"
+FORMS = ("one date", "between", "before", "after")
+
+def diff_ci(a, b, n=2000, seed=7):
+    d = np.array(a, dtype=float) - np.array(b, dtype=float)
+    lo, hi = bootstrap_ci(d, n, seed)
+    return float(d.mean()), lo, hi
+
 def screening(rs):
     ans = [r for r in rs if not r["unans"]]; un = [r for r in rs if r["unans"]]
     missed = [r["abstain"] for r in ans]; lo, hi = bootstrap_ci(missed)
@@ -50,11 +62,14 @@ def main():
         main = next((a for a in (CONFIG["timeqa"]["headline"], "Dx", "D") if a in rows), None)
         b["headline"] = main
         if main in rows:
-            md += ["", "| Paired test | Only graph right | Only baseline right | McNemar p |", "|---|---|---|---|"]
+            md += ["", f"Paired tests: {ARM_NAMES[main]} against each arm, on the same questions.", "",
+                   "| Against | Difference (95% CI) | Only graph right | Only other right | McNemar p |", "|---|---|---|---|---|"]
             for a, rs in rows.items():
                 if a == main: continue
-                d, o, p = mcnemar([r[metric] for r in rows[main]], [r[metric] for r in rs])
-                b["tests"].append(dict(vs=a, only_graph=d, only_baseline=o, p=p)); md.append(f"| Graph vs {ARM_NAMES[a]} | {d} | {o} | {p:.2g} |")
+                x, y = [r[metric] for r in rows[main]], [r[metric] for r in rs]
+                d, o, p = mcnemar(x, y); m, lo, hi = diff_ci(x, y)
+                b["tests"].append(dict(vs=a, only_graph=d, only_baseline=o, p=p, diff=round(m, 4), diff_low=round(lo, 4), diff_high=round(hi, 4)))
+                md.append(f"| {ARM_NAMES[a]} | {m * 100:+.1f} pts ({lo * 100:+.1f} to {hi * 100:+.1f}) | {d} | {o} | {p:.2g} |")
             g = meta.get("graph", {})
             md += ["", f"Graph build: store `{g.get('store')}`, extraction ${g.get('extract_cost', 0):.2f} ({g.get('extract_in', 0):,} in / {g.get('extract_out', 0):,} out tokens), "
                    f"extract {g.get('t_extract')} s, ingest {g.get('t_ingest')} s, failures {len(g.get('extract_failures', []))}.", ""]
@@ -68,6 +83,15 @@ def main():
                 md.append(f"| {ARM_NAMES[a]} | {v['f1']:.1%} | {v['answerable_em']:.1%} | {v['missed']:.1%} ({v['missed_low']:.1%} to {v['missed_high']:.1%}) | {v['held_back']:.1%} | {v['one_date_em']:.1%} |")
             v = b["screening"][0]
             md += ["", f"Answerable: {v['answerable']}, unanswerable: {v['unanswerable']}, one-date: {v['one_date']}. The one-date split is a regular expression on the question text, applied after the run.", ""]
+            first = next(iter(rows.values())); counts = {f: sum(form(r["q"]) == f for r in first) for f in FORMS}
+            md += ["### By question form", "", "TimeQA hard asks in four forms. The form is read from the question text with a regular expression after the run.", "",
+                   "| Arm | " + " | ".join(f"{f} (n={counts[f]})" for f in FORMS) + " |", "|---|" + "---|" * len(FORMS)]
+            b["forms"] = []
+            for a, rs in rows.items():
+                accs = {f: round(mean([r[metric] for r in rs if form(r["q"]) == f]), 4) for f in FORMS}
+                b["forms"].append(dict(key=a, arm=ARM_NAMES[a], **accs))
+                md.append(f"| {ARM_NAMES[a]} | " + " | ".join(f"{accs[f]:.1%}" for f in FORMS) + " |")
+            md.append("")
         if key == "mhrag_test" and rows:
             md += ["| Arm | " + " | ".join(("inference", "comparison", "temporal", "null")) + " |", "|---|---|---|---|---|"]
             for a, rs in rows.items():

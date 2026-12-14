@@ -11,8 +11,8 @@
  },
  "graph": {
   "store": "hydradb",
-  "t_extract": 38.1,
-  "t_ingest": 298.9,
+  "t_extract": 0.5,
+  "t_ingest": 233.4,
   "ingest": {
    "pages": 749,
    "failed": [],
