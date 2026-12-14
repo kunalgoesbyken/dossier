@@ -38,6 +38,8 @@ Two checks depend on those dates:
 | **Read** | Each document becomes dated entries (role, organisation, start, end), each with the exact sentence it came from and a check that the sentence is in the document word for word. |
 | **Compare** | Where two documents give different dates for the same role, Dossier shows both quotes side by side as a possible date conflict for analyst review. A role with no stated end is listed as "end not stated", never as held. |
 | **Review** | Pick a date: what the customer held that day, what ended in the 12 months before, and which roles may be public office, marked for the analyst to decide. "Copy file note" gives the note for the customer's record, with the limits written into it. |
+| **Look back** | Step through the file one document at a time: the timeline as it stood right after each document was added, and what that document added. This answers the auditor's question "what did you know when you decided?" It uses SelfGraph's bi-temporal `known_at` reads and `diff`, not a copy of old states. |
+| **Ask** | "Ask this file" answers a question from this customer's dated entries only, citing each one. Before any model call, SelfGraph's answerability check splits the question into terms and Dossier checks each term against this file's own documents. If none is there ("Who won the World Cup?"), it says the file cannot answer, with no model call and no guess. |
 
 **What Dossier does not do.** It extracts what the documents say and does not verify it: a forged CV gives a clean timeline. It does not search sanctions lists, PEP lists, adverse media or company registries unless you plug a source in, and "nothing found" never means "none exists". It does not rate risk or decide anything. The limits are printed on every file and in every note.
 
@@ -45,7 +47,7 @@ Two checks depend on those dates:
 
 **Public figures.** The "Public figure lookup" tab answers "what did this person hold on this date" for people on Wikipedia, from a graph, with the quote and the path.
 
-Agents can call the same checks over MCP at `/mcp`: `case_timeline(case_id, as_of)`, `screen_person(name, date)`, `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
+Agents can call the same checks over MCP at `/mcp`: `case_timeline(case_id, as_of, known_at)`, `case_changes(case_id, since)`, `case_ask(case_id, question, as_of)`, `screen_person(name, date)`, `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
 
 ## Results
 
@@ -94,8 +96,17 @@ The full table, p95 latencies, token counts and the MultiHop-RAG run are in [`re
 
 1. **Extract.** An LLM reads each page once and returns typed facts: subject, relation, object, start and end dates, and a verbatim quote.
 2. **Store.** SelfGraph writes the facts into HydraDB. Each role is a `Tenure` node with `start` and `end` datetimes, linked to its subject and object, with the quote as evidence.
-3. **Ask.** One LLM call turns the question into `{entity, relation, mode, dates}`. The graph resolves the entity, keeps the tenures whose dates overlap the question, and adds the best passages of the entity's own source page. The answer model sees only that context.
+3. **Ask.** One LLM call turns the question into `{entity, relation, mode, dates}`. The graph resolves the entity, keeps the tenures for the asked relation, ranks them by how well their dates cover the question date, and adds the best passages of the entity's own source page. The answer model sees only that context.
 4. **Show.** The answer comes back with the path, the dates and the quote, and whether the quote was found word for word in its source.
+
+## How we built it
+
+1. **Product first.** The customer file: documents in, a dated timeline out, every entry with its source sentence, date conflicts side by side, and the roles held on a chosen date.
+2. **Limits found by using it, and the fix for each:**
+   - An analyst could not show what the file said when a decision was made, only what it says now. Fix: the history stepper, built on SelfGraph's `known_at` reads and `diff`.
+   - Asking about something the file never mentions still went to a model, which could guess. Fix: an answerability check with no model call runs first, scoped to the one file.
+   - On the TimeQA dev split, the answer often said "no role found" when the graph held the right fact. The fact had been crowded out by others with nearby dates. Fix: rank the facts by how well their dates cover the date asked about (designed on dev only). Missed records fell from 18.9% to 7.6% on test.
+3. **Benchmark last,** on the official test split, with every row reported, including the ones where we tie or lose.
 
 ## Fairness
 
@@ -127,6 +138,9 @@ make verify        # same, offline from the cache; numbers must match
 - The sample file's extractions are real model outputs saved with the repo, so the sample loads without a model call. Your own documents are read live.
 - Dossier finds the role and flags roles that may be public office with one model call. Deciding is the analyst's call.
 - Extraction misses facts, and TimeQA's gold answers have noise: some "unanswerable" questions can be answered from the page.
+- When the page truly holds no answer, Dossier offers its closest dated role more often than the hybrid baseline (it says "no record" 25.6% of the time against 60.2%). Every answer carries its quote so the analyst can reject it, but it is more to check.
+- The "cannot answer" check in Ask is word matching, not meaning: a question phrased in words the file never uses can be sent on to the model, and a synonym the file does use can be missed. A file's history is kept in memory and resets when the server restarts.
+- "What changed" lists added entries only. Dossier never retires an entry on its own; a later document that disagrees shows up as a possible date conflict instead.
 - The live demo runs in a GitHub Codespace. It stops after 4 idle hours, and documents added there reset on restart.
 
 ## Layout
