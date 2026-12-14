@@ -240,7 +240,9 @@ export function mountCase(container) {
       return [h("p", { class: "answer-line", text: "This file cannot answer that." }), h("p", { class: "muted", text: missing.length ? `Not found in any document in this file: ${missing.join(", ")}. No model was called.` : "No model was called." })];
     }
     const records = res.records || [];
-    return [h("p", { class: "answer-line", text: res.answer }), records.length ? h("ol", { class: "rule-list" }, records.map(askRecord)) : null];
+    const cited = new Set([...String(res.answer || "").matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+    const shown = cited.size ? records.filter((entry) => cited.has(entry.n)) : records;
+    return [h("p", { class: "answer-line", text: res.answer }), shown.length ? h("ol", { class: "rule-list" }, shown.map(askRecord)) : null];
   }
 
   async function askFile() {
@@ -862,9 +864,10 @@ export function mountCase(container) {
 
   function changeText(item) {
     if (typeof item === "string") return item;
-    const where = item?.organisation && item.organisation !== item.object ? `, ${item.organisation}` : "";
-    const end = item?.end || (item?.end_state === "present" ? "present" : "end not stated");
-    return item?.object ? `${item.object}${where}, ${item.start || "start not stated"} to ${end}` : "";
+    if (!item?.object) return "";
+    const word = relationWord(item);
+    const what = item.organisation && item.organisation !== item.object ? `${item.object}, ${item.organisation}` : word ? `${word}: ${item.object}` : item.object;
+    return `${what}, ${isDated(item) ? entryPeriod(item) : "no date given"}`;
   }
 
   async function loadChanges() {
