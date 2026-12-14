@@ -135,7 +135,7 @@ def span(s):
     except ValueError:
         return None
 
-def extract(page, text, glean, call=None):
+def extract(page, text, glean, call=None, levels=2):
     call = call or llm
     out = dict(page=page, inp=0, out=0)
     def run(chunk, level):
@@ -158,7 +158,7 @@ def extract(page, text, glean, call=None):
             except Exception as e: out["glean_error"] = str(e)[:100]
         return P
     try:
-        out["parsed"] = run(text, 2)
+        out["parsed"] = run(text, levels)
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     return out
@@ -180,7 +180,7 @@ def clean_facts(facts):
 
 TYPES = ("Person", "Org", "Place", "Thing")
 
-async def ingest(g, pages, exts, prefix=""):
+async def ingest(g, pages, exts, prefix="", source=None):
     st = dict(pages=0, failed=[], facts=0, quote_missing=0, bad_dates=0, tenure_ids=[])
     today = dt.date.today()
     for page, ex in exts.items():
@@ -199,7 +199,7 @@ async def ingest(g, pages, exts, prefix=""):
             q = (f.get("quote") or "").strip()
             ok_q = bool(q) and ws(q) in page_ws
             if q and not ok_q: st["quote_missing"] += 1
-            props = dict(relation=f["relation"], start_text=f.get("start") or "", end_text=f.get("end") or "", ongoing=bool(f.get("ongoing")), quote=q, page=page, quote_ok=ok_q)
+            props = dict(relation=f["relation"], start_text=f.get("start") or "", end_text=f.get("end") or "", ongoing=bool(f.get("ongoing")), quote=q, page=source or page, quote_ok=ok_q)
             if s_: props["start"] = s_[0].isoformat()
             if e_: props["end"] = e_[1].isoformat()
             tname = f"{prefix}{title} :: {n + 1:03d}"
@@ -213,7 +213,7 @@ async def ingest(g, pages, exts, prefix=""):
             if s_ and s_[0] <= today: r1["event_time"] = r2["event_time"] = s_[0].isoformat()
             rels += [r1, r2]; tids.append(tid); st["facts"] += 1
         try:
-            await g.insert.text(pages[page], source_id=page, facts=dict(entities=ents, relations=rels))
+            await g.insert.text(pages[page], source_id=source or page, facts=dict(entities=ents, relations=rels))
             st["pages"] += 1; st["tenure_ids"] += tids
         except Exception as e:
             st["failed"].append([page, f"insert: {type(e).__name__}: {str(e)[:120]}"])

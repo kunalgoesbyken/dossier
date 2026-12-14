@@ -5,6 +5,10 @@ MAX_NAME = 200
 MIN_QUESTION = 3
 
 
+class BusyError(RuntimeError):
+    pass
+
+
 class InputError(ValueError):
     pass
 

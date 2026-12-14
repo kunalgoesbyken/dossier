@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_since, check_text, find_entity
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, BusyError, InputError, check_date, check_since, check_text, find_entity
 from dossier.mcp_server import build_mcp
 
 log = logging.getLogger("dossier")
@@ -123,6 +123,8 @@ def run(fn, *args):
         raise HTTPException(404, "No record for that name.")
     except InputError as exc:
         raise HTTPException(422, str(exc))
+    except BusyError as exc:
+        raise HTTPException(429, str(exc))
     except Exception:
         log.exception("core call failed")
         raise HTTPException(502, "The answer service failed. Try again.")

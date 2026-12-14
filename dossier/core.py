@@ -5,7 +5,7 @@ from bench.common import CONFIG, RESULTS, chunk_tokens, ntok
 from bench.store import open_graph
 from bench.timeqa import run as tq
 from bench.mhrag import run as mh
-from dossier.checks import InputError, check_since, check_text
+from dossier.checks import BusyError, InputError, check_since, check_text
 
 log = logging.getLogger("dossier")
 
@@ -21,7 +21,8 @@ _state = {}
 _glock = threading.Lock()
 _live_n = int(time.time())
 _live_lock = threading.Lock()
-_live_pages = set()
+_live_pages = {}
+_live_busy = threading.Lock()
 
 RETRIES = 3
 RETRY_STATUS = (429, 500, 502, 503, 504)
@@ -30,19 +31,19 @@ EXTRACT_TIMEOUT = 120
 LOOKED_FOR_TIMEOUT = 1.5
 MAX_TITLE, MAX_SOURCE = 200, 40000
 
-def gemini(system, user, max_tokens, timeout=30):
+def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
     t0 = time.time()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{LIVE_MODEL}:generateContent"
     headers = {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
     body = dict(systemInstruction={"parts": [{"text": system}]}, contents=[{"role": "user", "parts": [{"text": user}]}],
                 generationConfig={"maxOutputTokens": max_tokens, "temperature": 0})
-    for attempt in range(RETRIES + 1):
+    for attempt in range(retries + 1):
         try:
             r = httpx.post(url, headers=headers, timeout=timeout, json=body)
         except httpx.TransportError:
-            if attempt == RETRIES: raise
+            if attempt == retries: raise
         else:
-            if r.status_code not in RETRY_STATUS or attempt == RETRIES: break
+            if r.status_code not in RETRY_STATUS or attempt == retries: break
         time.sleep(2 ** (attempt + 1) + random.random())
     r.raise_for_status(); d = r.json()
     cand = (d.get("candidates") or [{}])[0]
@@ -54,7 +55,7 @@ def gemini(system, user, max_tokens, timeout=30):
                       lat=time.time() - t0, stop=STOPS.get(reason, reason.lower() or "no_candidate"), cached=False)
 
 def _live_call(system, user, tag, max_tokens):
-    return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT)
+    return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT, retries=1)
 
 async def _open():
     from fastembed import TextEmbedding
@@ -94,7 +95,7 @@ def _rec(ok, t, fallback=""):
     page = t["props"].get("page") or fallback
     r = tq.record(t, page)
     r["quote_verified"] = ok(t["props"], page)
-    if page in _live_pages: r["source_url"] = None
+    if page in _live_pages: r.update(source_url=None, source_title=_live_pages[page], user_submitted=True)
     return r
 
 def _in_body(body, quote): return bool(quote) and tq.ws(quote) in tq.ws(body)
@@ -207,13 +208,20 @@ async def _known(g, ents):
     return [await g.entities.get(entity_id(t, n)) is not None for t, n in ents]
 
 async def _register(src, page, title, text):
-    if page not in src.pages: _live_pages.add(page)
-    src.pages[page] = f"{src.pages[page]}\n\n{text}" if page in src.pages else text
-    src.by_title[title] = page
-    src.chunks[page] = chunk_tokens(src.pages[page], CONFIG["chunk_tokens"], CONFIG["chunk_overlap"])
+    _live_pages[page] = title
+    src.pages[page] = text
+    src.by_title.setdefault(title, page)
+    src.chunks[page] = chunk_tokens(text, CONFIG["chunk_tokens"], CONFIG["chunk_overlap"])
     return len(src.chunks[page])
 
 def add_source(title, text):
+    if not _live_busy.acquire(blocking=False): raise BusyError("Another source is being added. Try again in a moment.")
+    try:
+        return _add_source(title, text)
+    finally:
+        _live_busy.release()
+
+def _add_source(title, text):
     title = check_text(title, MAX_TITLE, "title")
     title = " ".join(title.replace("_", " ").split())
     if not title: raise InputError("title is too short")
@@ -221,11 +229,11 @@ def add_source(title, text):
     global _live_n
     with _live_lock:
         _live_n += 1; n = _live_n
-    S = state(); g = S["role"]; page = title.replace(" ", "_")
+    S = state(); g = S["role"]; page = title.replace(" ", "_"); live = f"live-{n}-{page}"
     screened_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     steps = []
     t = time.time()
-    ex = tq.extract(page, text, True, call=_live_call)
+    ex = tq.extract(page, text, False, call=_live_call, levels=1)
     if "parsed" not in ex: raise RuntimeError(ex.get("error") or "extraction failed")
     note = "".join(f"; {m}" for m, k in (("output was cut short", ex.get("error") == "truncated"), ("second pass failed", ex.get("glean_error"))) if k)
     steps.append(_step("extract", t, f"{ex['inp']} tokens in, {ex['out']} tokens out{note}"))
@@ -248,17 +256,17 @@ def add_source(title, text):
     matched = list(dict.fromkeys(nm for (_, nm), k in zip(ents, known) if k))
     steps.append(_step("resolve", t, f"{len(created)} new entities, {len(matched)} already in the graph"))
     t = time.time()
-    st = _run(tq.ingest(g, {page: text}, {page: ex}, prefix=f"live-{n}-"))
+    st = _run(tq.ingest(g, {page: text}, {page: ex}, prefix=f"live-{n}-", source=live))
     if st["failed"]: raise RuntimeError(f"write failed: {st['failed'][0][1]}")
     ids = st.get("tenure_ids", [])
     if len(ids) == len(rows):
         for r, tid in zip(rows, ids): r["tenure_id"] = tid
     steps.append(_step("write", t, f"{len(ids)} tenures, {2 * len(ids)} relations"))
     t = time.time()
-    chunks = _run(_register(S["src"], page, title, text))
+    chunks = _run(_register(S["src"], live, title, text))
     steps.append(_step("index", t, f"{chunks} excerpt chunks ready for answers"))
     i, o, c = _usage(dict(inp=ex["inp"], out=ex["out"]))
-    return dict(source_id=page, screened_at=screened_at, steps=steps, facts=rows, entities=dict(created=created, matched=matched),
+    return dict(source_id=live, screened_at=screened_at, steps=steps, facts=rows, entities=dict(created=created, matched=matched),
                 written=dict(tenures=len(ids), relations=2 * len(ids)), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
 
 async def _tenure(g, tid):

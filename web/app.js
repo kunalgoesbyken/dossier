@@ -333,6 +333,7 @@ function recordItem(rec, withCover = true) {
       h("span", { class: "rec-dates", text: rangeText(rec) })
     ),
     withCover && state.kind === "role" && isActive(rec) ? h("span", { class: "chip chip--ok", text: "Covers this date" }) : null,
+    rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null,
     rec.quote ? h("p", { class: "quote" }, h("mark", { text: rec.quote })) : h("p", { class: "quote quote--none", text: "This record has no quoted sentence." }),
     h(
       "p",

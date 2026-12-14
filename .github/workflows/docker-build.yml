@@ -76,16 +76,17 @@ jobs:
           [ "$ok" -eq 1 ] || { docker logs dossier 2>&1 | tail -60; exit 1; }
           B=http://127.0.0.1:7860
           call() { name=$1; shift; curl -s -o "smoke/$name.json" -w "$name %{http_code} %{time_total}s\n" "$@"; }
-          call entity_obama "$B/api/entity?name=Barack%20Obama&kind=role"
-          call entity_merkel "$B/api/entity?name=Angela%20Merkel&kind=role"
-          call entity_merkel_asof "$B/api/entity?name=Angela%20Merkel&kind=role&as_of=2010-06-01"
-          call ask_role -H 'content-type: application/json' -d '{"question":"Which political party did Angela Merkel belong to in 1995?","kind":"role"}' "$B/api/ask"
-          call ask_role_asof -H 'content-type: application/json' -d '{"question":"What position did Barack Obama hold?","kind":"role","as_of":"2006-01-01"}' "$B/api/ask"
+          call entity_bruton "$B/api/entity?name=John%20Bruton&kind=role"
+          call entity_miller "$B/api/entity?name=Kenny%20Miller&kind=role"
+          call entity_bruton_asof "$B/api/entity?name=John%20Bruton&kind=role&as_of=1996-11-01"
+          call ask_role -H 'content-type: application/json' -d '{"question":"What was the position of John Bruton in Nov 1991?","kind":"role"}' "$B/api/ask"
+          call ask_role_asof -H 'content-type: application/json' -d '{"question":"What position did John Bruton hold?","kind":"role","as_of":"1996-11-01"}' "$B/api/ask"
           call ask_abstain -H 'content-type: application/json' -d '{"question":"Which company did Zorblax Quentinworth work for in 2011?","kind":"role"}' "$B/api/ask"
           call ask_media -H 'content-type: application/json' -d '{"question":"Which company did the news say was sued in October 2023?","kind":"media"}' "$B/api/ask"
-          call source -H 'content-type: application/json' -d '{"title":"Angela Merkel","text":"In January 2025, Angela Merkel was appointed chair of the board of trustees of the Example Foundation in Berlin. She held the post until March 2026, when she stepped down."}' "$B/api/sources"
+          call source -H 'content-type: application/json' -d '{"title":"John Bruton","text":"In February 2010, John Bruton was appointed chairman of IFSC Ireland, the body that promotes the International Financial Services Centre in Dublin. He held the post until 2013."}' "$B/api/sources"
           since=$(python3 -c "import json,datetime as d; t=json.load(open('smoke/source.json')).get('screened_at','2026-01-01T00:00:00Z'); print((d.datetime.fromisoformat(t.replace('Z','+00:00'))-d.timedelta(seconds=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))")
-          call changes "$B/api/changes?name=Angela%20Merkel&since=$since"
+          call changes "$B/api/changes?name=John%20Bruton&since=$since"
+          call entity_bruton_after "$B/api/entity?name=John%20Bruton&kind=role"
           call stats "$B/api/stats"
           call index "$B/"
           H='-H content-type:application/json -H accept:application/json,text/event-stream'
