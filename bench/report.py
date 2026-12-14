@@ -1,11 +1,12 @@
 import json, os, re, time
 import numpy as np
-from bench.common import RESULTS, bootstrap_ci, mcnemar, pctl, load_rows
+from bench.common import CONFIG, RESULTS, bootstrap_ci, mcnemar, pctl, load_rows
 
 ARM_NAMES = {"A": "Plain vector RAG", "B": "Hybrid + rerank (BM25 + dense + cross-encoder)", "B4k": "Hybrid + rerank, 4,000-token context",
-             "C": "Full page given (oracle, not retrieval)", "D": "Graph facts only", "Dx": "Dossier: graph facts + linked source page",
-             "E": "Ablation: linked source page, graph facts removed"}
-GRAPH_ARMS = {"D", "Dx", "E"}
+             "C": "Full page given (oracle, not retrieval)", "D": "Graph facts only", "Dx": "Graph facts + linked source page (first version)",
+             "E": "Ablation: linked source page, graph facts removed", "F": "Graph facts ranked by date match",
+             "Fx": "Dossier: graph facts ranked by date match + linked source page"}
+GRAPH_ARMS = {"D", "Dx", "E", "F", "Fx"}
 SPAN = re.compile(r"\b(between|after|before)\b|\bfrom\b.+\bto\b", re.I)
 ONE_DATE = re.compile(r"\b(in|on|at|during|as of)\s+(\w+\s)?\d{4}", re.I)
 
@@ -20,7 +21,7 @@ def screening(rs):
                 missed=round(mean(missed), 4), missed_low=round(lo, 4), missed_high=round(hi, 4), unanswerable=len(un),
                 held_back=round(mean([r["abstain"] for r in un]), 4), one_date=sum(one_date(r["q"]) for r in rs),
                 one_date_em=round(mean([r["em"] for r in rs if one_date(r["q"])]), 4))
-BENCHES = [("timeqa_test", "TimeQA hard", "official test split", ["A", "B", "C", "D", "Dx", "E"], "em"),
+BENCHES = [("timeqa_test", "TimeQA hard", "official test split", ["A", "B", "C", "D", "Dx", "E", "F", "Fx"], "em"),
            ("mhrag_test", "MultiHop-RAG", "eval-only file, 40 pilot questions excluded", ["A", "B", "B4k", "D"], "em")]
 
 def arm_stats(rs, metric, meta):
@@ -46,7 +47,8 @@ def main():
         for a, rs in rows.items():
             s = arm_stats(rs, metric, meta); b["arms"].append(dict(arm=ARM_NAMES[a], key=a, **s))
             md.append(f"| {ARM_NAMES[a]} | {s['accuracy']:.1%} | {s['ci_low']:.1%} to {s['ci_high']:.1%} | {s['ctx_tokens']:.0f} | ${s['cost_per_q']:.5f} | ${s['cost_per_q_with_ingest']:.5f} | {s['latency_p50_ms']} / {s['latency_p95_ms']} ms |")
-        main = "Dx" if "Dx" in rows else "D"
+        main = next((a for a in (CONFIG["timeqa"]["headline"], "Dx", "D") if a in rows), None)
+        b["headline"] = main
         if main in rows:
             md += ["", "| Paired test | Only graph right | Only baseline right | McNemar p |", "|---|---|---|---|"]
             for a, rs in rows.items():
@@ -74,7 +76,7 @@ def main():
         out["benchmarks"].append(b)
     ex = {}
     for key, kind in (("timeqa_test", "role"), ("mhrag_test", "media")):
-        try: D, B = load_rows(f"{key}_{'Dx' if kind == 'role' else 'D'}"), load_rows(f"{key}_B")
+        try: D, B = load_rows(f"{key}_{CONFIG['timeqa']['headline'] if kind == 'role' else 'D'}"), load_rows(f"{key}_B")
         except FileNotFoundError: continue
         wins = [d for d, b in zip(D, B) if d["em"] == 1 and b["em"] == 0 and d.get("abstain") == 0 and (d.get("records") or d.get("selected"))]
         picks = [dict(question=d["q"], as_of=None, baseline_answer=b["pred"], graph_answer=d["pred"]) for d, b in zip(D, B) if d in wins and str(b["pred"]).lower() not in str(d["pred"]).lower()]

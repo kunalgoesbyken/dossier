@@ -312,7 +312,7 @@ def ask_role(question, as_of):
     parsed, parse_usage = parse_question(tq.PARSE, tq.parse_json, question)
     if as_of:
         parsed.update({"mode": "point", "from": as_of, "to": None})
-    found = run_async(tq.graph_context(S["role"], parsed, question, S["src"], "Dx"))
+    found = run_async(tq.graph_context(S["role"], parsed, question, S["src"], tq.CFG["headline"]))
     if len(found) < 4:
         why = found[2]
         return reply(started, [parse_usage], answer=ROLE_GAPS.get(why, ROLE_NO_RECORD), abstained=True, path=[], graph_path=[], records=[], why=why, parse=parsed)
@@ -322,6 +322,8 @@ def ask_role(question, as_of):
     verified = quote_checker(S["src"].pages)
     page = S["src"].by_title.get(subject.name) or ""
     hit = next((t for t in tenures if t["object"].lower() in answer.lower()), tenures[0]) if tenures else None
+    if tq.is_abstain(answer) and tenures:
+        answer = tenures[0]["object"]
     abstained = tq.is_abstain(answer)
     return reply(
         started,

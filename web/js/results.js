@@ -6,8 +6,9 @@ const AXIS_STEP = 0.05;
 
 const kindOf = (key, headlineKey) => (COMPARISON_ONLY.has(key) ? "ref" : key === headlineKey ? "ours" : "plain");
 
-const headlineKeyOf = (arms) => {
-  const keys = arms.map((arm) => arm.key);
+const headlineKeyOf = (bench) => {
+  const keys = bench.arms.map((arm) => arm.key);
+  if (bench.headline && keys.includes(bench.headline)) return bench.headline;
   return keys.includes("Dx") ? "Dx" : keys.includes("D") ? "D" : null;
 };
 
@@ -102,7 +103,7 @@ const moreColumns = (bench) =>
 const headToHead = (bench) => {
   if (!bench.tests?.length) return null;
   const names = Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
-  const lead = labelOf(bench.arms.find((arm) => arm.key === headlineKeyOf(bench.arms)) || bench.arms[0]);
+  const lead = labelOf(bench.arms.find((arm) => arm.key === headlineKeyOf(bench)) || bench.arms[0]);
   return disclosure(
     "Head-to-head counts",
     h("p", { class: "muted", text: "Questions only one of the two methods got right, and how likely a gap that size is by chance." }),
@@ -117,7 +118,7 @@ const headToHead = (bench) => {
 const analystView = (bench) => {
   const items = (bench.screening || []).filter((item) => !COMPARISON_ONLY.has(item.key));
   if (!items.length) return null;
-  const headlineKey = headlineKeyOf(bench.arms);
+  const headlineKey = headlineKeyOf(bench);
   const rows = items.map((item) => missedRow(item, headlineKey));
   return h(
     "div",
@@ -129,7 +130,7 @@ const analystView = (bench) => {
 };
 
 const accuracyPlot = (bench) => {
-  const headlineKey = headlineKeyOf(bench.arms);
+  const headlineKey = headlineKeyOf(bench);
   return plot(bench.arms.map((arm) => accuracyRow(arm, headlineKey)), `Accuracy on ${bench.name}, with 95% interval`);
 };
 

@@ -1,0 +1,28 @@
+{
+ "split": "dev",
+ "n": 179,
+ "pages": 40,
+ "model": "claude-haiku-5-5",
+ "ctx_cap": 1000,
+ "prompts": {
+  "extract": "37b56b7ad6cd103b",
+  "parse": "62eec2d4c0f6ee07",
+  "glean": "890f625f6cb20056"
+ },
+ "graph": {
+  "store": "hydradb",
+  "t_extract": 21.8,
+  "t_ingest": 8.9,
+  "ingest": {
+   "pages": 40,
+   "failed": [],
+   "facts": 1065,
+   "quote_missing": 18,
+   "bad_dates": 0
+  },
+  "extract_in": 431617,
+  "extract_out": 107652,
+  "extract_cost": 0.9698769999999999,
+  "extract_failures": []
+ }
+}

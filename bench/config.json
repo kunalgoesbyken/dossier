@@ -6,6 +6,6 @@
   "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
   "chunk_tokens": 256,
   "chunk_overlap": 32,
-  "timeqa": {"ctx_cap": 1000, "dev_seed": 20261214, "dev_n": 60},
+  "timeqa": {"ctx_cap": 1000, "dev_seed": 20261214, "dev_n": 60, "headline": "Fx"},
   "mhrag": {"ctx_cap": 1500, "body_cap_chars": 6000}
 }
