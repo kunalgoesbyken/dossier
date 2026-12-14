@@ -2,7 +2,7 @@
 
 A director was a minister until 2019. Your bank onboards him in 2020. Was he a politically exposed person (PEP) that day, and can you show the auditor why you decided what you did?
 
-Dossier answers from a graph of dated facts. Every answer comes with the role, its start and end dates, the exact source sentence, the path through the graph, and a case note you can paste into the customer's file.
+Dossier answers from a graph of dated facts. Enter a customer and the onboarding date. Every answer comes with the role, its start and end dates, the exact source sentence, the path through the graph, and a case note you can paste into the customer's file.
 
 Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph) for the HydraDB "Prove It" hackathon.
 
@@ -23,12 +23,12 @@ Today that means paid list vendors plus analysts reading search results by hand.
 
 | Step | In Dossier |
 |---|---|
-| **Onboard** | Ask "What position did John Bruton hold in Oct 1996?" Dossier keeps only the roles whose dates cover that day and quotes the sentence each came from. Drag the as-of line to ask about any other day. |
+| **Onboard** | "Screen a customer": enter a name and the onboarding date. Dossier lists the roles that person held that day, each with its dates and the exact sentence it came from, and says whether that sentence is in the source. A name that is not in the graph is looked up on Wikipedia, read, added to the graph, then answered. "Screen a list" does the same for a pasted list and gives a CSV. |
 | **Monitor** | A filing or article arrives. Paste it under "A new document arrives". Dossier reads the dated roles, links them to the person already in the graph, and checks each quote against the text. |
 | **Review** | "What changed since the last check" lists only the records the graph learned after a given moment. |
 | **Audit** | "Copy case note" gives the subject, the date checked, the answer, the quote, the source link, the model and the cost, stamped with the time of the check. When Dossier cannot answer it says so and why, and that goes in the note too. |
 
-Agents can call the same checks over MCP at `/mcp`: `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
+Agents can call the same checks over MCP at `/mcp`: `screen_person(name, date)`, `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
 
 ## Results
 

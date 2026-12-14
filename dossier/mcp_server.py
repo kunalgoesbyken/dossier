@@ -80,7 +80,7 @@ def build_mcp(core):
 
     @mcp.tool()
     async def screen_person(name: str, date: str) -> dict:
-        """Screen a customer: which roles did this person hold on a date (their onboarding date)? Returns status (held, none_on_date, no_dated_roles or not_found), the roles held on that date and the rest of their dated history, each with the exact source sentence and quote_verified. If the person is not in the graph yet, their Wikipedia page is read and added first (origin says which)."""
+        """Screen a customer: which roles did this person hold on a date (their onboarding date)? Returns status (held, none_on_date, no_dated_roles or not_found), the roles held on that date and the rest of their dated history, each with the exact source sentence and quote_verified. If the person is not in the graph yet, their Wikipedia page is read and added to the shared graph first (origin says which), so this tool can write."""
         return await guarded(core.screen, name, date)
 
     @mcp.tool()

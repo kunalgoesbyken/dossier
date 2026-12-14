@@ -1,4 +1,5 @@
 import asyncio
+import collections
 import datetime as dt
 import json
 import logging
@@ -31,6 +32,7 @@ EXTRACT_TIMEOUT = 120
 KINDS = ("role", "media")
 WIKI_TAG = "w"
 SCREEN_WAIT = 60
+WIKI_PER_HOUR = int(os.environ.get("DOSSIER_WIKI_PER_HOUR", "60"))
 SCREEN_EXAMPLES = {"held": 4, "none_on_date": 2}
 SCREEN_EXAMPLE_TRIES = 60
 EXAMPLE_RELATION = "position held"
@@ -55,6 +57,8 @@ _live_count = int(time.time())
 _live_count_lock = threading.Lock()
 _live_busy = threading.Lock()
 _screen_examples = []
+_screen_examples_lock = threading.Lock()
+_wiki_reads = collections.deque()
 
 
 def run_async(coro):
@@ -531,10 +535,22 @@ def screen_reply(started, usages, query, status, subject=None, held=(), history=
     )
 
 
+def wiki_budget_left():
+    now = time.monotonic()
+    while _wiki_reads and now - _wiki_reads[0] > 3600:
+        _wiki_reads.popleft()
+    if len(_wiki_reads) >= WIKI_PER_HOUR:
+        return False
+    _wiki_reads.append(now)
+    return True
+
+
 def ingest_wikipedia(page):
     with live_slot(SCREEN_WAIT):
         if subject_tenures(page["title"])[1]:
             return None
+        if not wiki_budget_left():
+            raise BusyError("Too many new pages were read this hour. Try again later.")
         added = _add_source(page["title"], page["text"], WIKI_TAG)
     return [{"inp": added["tokens_in"], "out": added["tokens_out"]}]
 
@@ -591,9 +607,10 @@ def build_screen_examples():
 
 
 def screen_examples():
-    if not _screen_examples:
-        _screen_examples.extend(build_screen_examples())
-    return list(_screen_examples)
+    with _screen_examples_lock:
+        if not _screen_examples:
+            _screen_examples.extend(build_screen_examples())
+        return list(_screen_examples)
 
 
 def examples(kind):

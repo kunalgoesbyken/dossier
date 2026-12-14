@@ -66,7 +66,10 @@ def name_words(value):
 
 def same_name(left, right):
     a, b = name_words(left), name_words(right)
-    return bool(a and b) and (a <= b or b <= a)
+    if not a or not b:
+        return False
+    small, large = sorted((a, b), key=len)
+    return small == large or (len(small) >= 2 and small <= large)
 
 
 def find_entity(core, name, kind, as_of=None):

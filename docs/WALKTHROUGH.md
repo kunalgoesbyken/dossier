@@ -9,9 +9,10 @@ About 3 minutes. Screen plus face cam, your own voice. Talk the bullets in your 
 
 ## 0:20 Onboard (screen, 45 s)
 
-- On the live site, click the first example under "Real test questions where hybrid search failed". Say: this is a real question from the official test split, and the strong hybrid search said "unanswerable".
-- Point at the answer, then the source sentence with "Quote found in source", then the path in the graph: person, the role with its dates, the role.
-- Drag the as-of line on the timeline to a year before the role started. Show the answer change.
+- On the live site, press the first example chip under "Screen a customer" (a name and a date). Say: the analyst types the customer and the onboarding date.
+- Point at the held roles, the exact source sentence with "Quote found in source", and the matched name.
+- Type a person who is not in the graph (for example Jacinda Ardern, 2018-01-01). Say: Dossier reads their Wikipedia page, writes the dated roles to the graph, then answers. Screen the same name again: instant, now from the graph.
+- Open "Screen a list", press the sample list, then "Download CSV".
 
 ## 1:05 Monitor, review, audit (screen, 40 s)
 
