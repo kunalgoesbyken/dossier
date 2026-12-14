@@ -1,0 +1,60 @@
+name: mem-probe
+on:
+  workflow_dispatch:
+    inputs:
+      results_run:
+        description: eval run id whose results artifact holds the graph inputs
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.results_run }}
+        run: |
+          gh run download "$RUN_ID" -n results -D .
+          rm -rf cache
+          ls -la results
+      - uses: docker/setup-buildx-action@v3
+      - name: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: dossier:probe
+          cache-from: type=gha
+      - name: boot and measure
+        run: |
+          docker run -d --name dossier -p 127.0.0.1:7860:7860 dossier:probe
+          ( while true; do docker stats --no-stream --format '{{.MemUsage}}' dossier 2>/dev/null | cut -d/ -f1 >> mem.log; sleep 3; done ) &
+          ok=0
+          for i in $(seq 1 300); do
+            if curl -fsS -o /dev/null http://127.0.0.1:7860/api/health; then ok=1; break; fi
+            sleep 3
+          done
+          echo "ready=$ok after ~$((i*3))s"
+          echo "--- after load"; docker top dossier -o pid,rss,comm
+          curl -s -o /dev/null -w 'entity %{http_code} %{time_total}s\n' "http://127.0.0.1:7860/api/entity?name=Barack%20Obama&kind=role"
+          curl -s -o /dev/null -w 'entity %{http_code} %{time_total}s\n' "http://127.0.0.1:7860/api/entity?name=Angela%20Merkel&kind=role"
+          curl -s -o /dev/null -w 'stats %{http_code}\n' http://127.0.0.1:7860/api/stats
+          sleep 10
+          echo "--- after first requests"; docker top dossier -o pid,rss,comm
+          echo "--- container mem samples (MiB/GiB)"; sort -u mem.log | tail -20
+          python3 - <<'EOF'
+          import re
+          vals = []
+          for line in open("mem.log"):
+              m = re.match(r"\s*([\d.]+)\s*(KiB|MiB|GiB)", line)
+              if m:
+                  v = float(m.group(1)) * {"KiB": 1 / 1024, "MiB": 1, "GiB": 1024}[m.group(2)]
+                  vals.append(v)
+          print(f"peak container memory: {max(vals):.0f} MiB over {len(vals)} samples")
+          EOF
+          docker logs dossier 2>&1 | tail -30
