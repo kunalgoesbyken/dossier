@@ -2,15 +2,26 @@
   "name": "Dossier demo",
   "image": "mcr.microsoft.com/devcontainers/base:bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/sshd:1": {}
   },
   "postStartCommand": "bash .devcontainer/start.sh",
-  "forwardPorts": [7860],
+  "forwardPorts": [
+    7860
+  ],
   "portsAttributes": {
-    "7860": { "label": "Dossier", "onAutoForward": "silent" }
+    "7860": {
+      "label": "Dossier",
+      "onAutoForward": "silent"
+    }
   },
-  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
   "secrets": {
-    "GEMINI_API_KEY": { "description": "Gemini key for live answers and source extraction" }
+    "GEMINI_API_KEY": {
+      "description": "Gemini key for live answers and source extraction"
+    }
   }
 }
