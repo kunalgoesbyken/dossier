@@ -1,39 +1,36 @@
 # Walkthrough recording script
 
-About 3 minutes. Screen plus face cam, your own voice. Talk the bullets in your own words, do not read them. Open the live site once before recording so GitHub's "development port" notice is out of the way, and ask one question so the server is warm.
+About 3 minutes. Screen plus face cam, your own voice. Talk the bullets in your own words, do not read them. Open the live site once before recording so GitHub's "development port" notice is out of the way. The sample file loads by itself, so the first screen already shows a result.
 
 ## 0:00 Problem (face, 20 s)
 
-- Banks must screen every new customer and their directors: are they a politically exposed person, is there bad news about them.
-- The hard part is time. A minister until 2019, onboarded in 2020: was he a PEP that day? Search hands the analyst a paragraph and leaves the dates to them. And the auditor later asks: what did you know then?
+- Every customer due diligence file needs the customer's roles and directorships, with dates. Most customers are not on Wikipedia. The facts are in what they hand you: a CV, an employer letter, a registry extract.
+- Today an analyst reads those by hand and retypes the dates. When two documents disagree, nobody notices until the audit.
 
-## 0:20 Onboard (screen, 45 s)
+## 0:20 The customer file (screen, 60 s)
 
-- On the live site, press the first example chip under "Screen a customer" (a name and a date). Say: the analyst types the customer and the onboarding date.
-- Point at the held roles, the exact source sentence with "Quote found in source", and the matched name.
-- Type a person who is not in the graph (for example Jacinda Ardern, 2018-01-01). Say: Dossier reads their Wikipedia page, writes the dated roles to the graph, then answers. Screen the same name again: instant, now from the graph.
-- Open "Screen a list", press the sample list, then "Download CSV".
+- Open the live site. The synthetic sample customer is already loaded. Say: four documents, read in a couple of seconds, 10 dated entries.
+- Point at "Documents disagree": the CV says 2015, the registry says 2017. Both quotes sit side by side, each with "Quote found in source". Say: it flags a possible date conflict for the analyst and does not decide.
+- Scroll the timeline. Every row has its sentence. Point at the role marked "may be public office" and at the row with no end date, listed as "end not stated" and never as held.
+- Press "Add a document", paste two lines of your own text, press Add, and watch it appear in the timeline.
 
-## 1:05 Monitor, review, audit (screen, 40 s)
+## 1:20 Ask a date, get the note (screen, 40 s)
 
-- Scroll to "Where it fits in a KYC review" and name the four steps in one breath.
-- Under "A new document arrives", press "Use a sample page", then "Add to the graph". Show the steps, the facts with their quotes, and "Already in the graph: John Bruton".
-- Press "What changed". Say: at the periodic review the analyst sees only what is new.
-- Back on the answer, press "Copy case note" and paste it into a text editor: subject, date checked, answer, quote, source, cost, time of the check.
+- Change the "As of" date. Say: what did the customer hold that day, what ended in the 12 months before, and which roles may be public office.
+- Press "Copy file note" and paste it into a text editor: documents read, every entry with its quote, the conflicts, the answer for the date, and the limits written in.
+- Read the limits line once: extracted from the documents provided and not independently verified, no sanctions or PEP lists searched, "nothing found" is not "none exists".
 
-## 1:45 How it works (screen, 30 s)
+## 2:00 Sources and how it works (screen, 30 s)
 
-- One LLM pass per page writes typed facts. SelfGraph stores each role in HydraDB as a `Tenure` node with start and end dates and the quote.
-- At question time the graph finds the person, keeps the roles whose dates overlap, and adds the best lines of their own page. The answer model sees only that.
-- Point at "Agents" on the page: the same checks are an MCP server at `/mcp`.
+- Open the Sources panel: Wikipedia is built in and free; Companies House needs a key; paid vendors plug in through one small interface (`docs/PLUGINS.md`). Nothing paid is on by default.
+- One LLM pass per document writes typed facts. SelfGraph stores each role in HydraDB with start, end and the quote. Point at "Agents": the same file is an MCP tool at `/mcp`.
 
-## 2:15 Proof (screen, 35 s)
+## 2:30 Proof (screen, 25 s)
 
-- Open `results/REPORT.md`. Read the headline: 47.3% for Dossier against 39.1% for the strong hybrid and 35.8% for plain vector RAG, on 3,078 official test questions, same model and same text.
-- Show the ablation row: the same passages without the graph facts score like the hybrid, so the gain comes from the graph.
-- Say the honest parts: graph facts alone tie with Dossier, cost per question is higher once the graph build is counted, and MultiHop-RAG has no official split.
-- Show the `eval` GitHub Actions run and `make verify`: anyone can rerun every number from the cache for free.
+- Scroll to the numbers, or open `results/REPORT.md`. On the TimeQA official test split, 3,078 questions: Dossier misses a dated record 18.9% of the time, hybrid search 37.4%, vector search 46.0%, same model and same text.
+- Say the link: TimeQA tests the step Customer file runs on your documents, reading a dated role out of text. Say the honest parts: graph facts alone tie, cost per question is higher once the graph build is counted, MultiHop-RAG has no official split and hybrid search wins there.
+- Anyone can rerun every number with `make eval`, or offline from the cache with `make verify`.
 
-## 2:50 Close (face, 10 s)
+## 2:55 Close (face, 10 s)
 
-- Who pays: compliance teams at small fintechs and exchanges. What they get: an answer with its receipt, as of the day they checked.
+- Who it is for: compliance teams, for every customer, not only famous ones. What they get: a dated timeline with a receipt for every date, and a note for the file.
