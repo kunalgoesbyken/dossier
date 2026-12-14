@@ -1,4 +1,4 @@
-import json, os, time
+import json, os, re, time
 import numpy as np
 from bench.common import RESULTS, bootstrap_ci, mcnemar, pctl, load_rows
 
@@ -6,6 +6,20 @@ ARM_NAMES = {"A": "Plain vector RAG", "B": "Hybrid + rerank (BM25 + dense + cros
              "C": "Full page given (oracle, not retrieval)", "D": "Graph facts only", "Dx": "Dossier: graph facts + linked source page",
              "E": "Ablation: linked source page, graph facts removed"}
 GRAPH_ARMS = {"D", "Dx", "E"}
+SPAN = re.compile(r"\b(between|after|before)\b|\bfrom\b.+\bto\b", re.I)
+ONE_DATE = re.compile(r"\b(in|on|at|during|as of)\s+(\w+\s)?\d{4}", re.I)
+
+def one_date(q): return not SPAN.search(q) and bool(ONE_DATE.search(q))
+
+def mean(xs): return float(np.mean(xs)) if xs else 0.0
+
+def screening(rs):
+    ans = [r for r in rs if not r["unans"]]; un = [r for r in rs if r["unans"]]
+    missed = [r["abstain"] for r in ans]; lo, hi = bootstrap_ci(missed)
+    return dict(f1=round(mean([r["f1"] for r in rs]), 4), answerable=len(ans), answerable_em=round(mean([r["em"] for r in ans]), 4),
+                missed=round(mean(missed), 4), missed_low=round(lo, 4), missed_high=round(hi, 4), unanswerable=len(un),
+                held_back=round(mean([r["abstain"] for r in un]), 4), one_date=sum(one_date(r["q"]) for r in rs),
+                one_date_em=round(mean([r["em"] for r in rs if one_date(r["q"])]), 4))
 BENCHES = [("timeqa_test", "TimeQA hard", "official test split", ["A", "B", "C", "D", "Dx", "E"], "em"),
            ("mhrag_test", "MultiHop-RAG", "eval-only file, 40 pilot questions excluded", ["A", "B", "B4k", "D"], "em")]
 
@@ -42,6 +56,16 @@ def main():
             g = meta.get("graph", {})
             md += ["", f"Graph build: store `{g.get('store')}`, extraction ${g.get('extract_cost', 0):.2f} ({g.get('extract_in', 0):,} in / {g.get('extract_out', 0):,} out tokens), "
                    f"extract {g.get('t_extract')} s, ingest {g.get('t_ingest')} s, failures {len(g.get('extract_failures', []))}.", ""]
+        if key == "timeqa_test" and rows:
+            md += ["### Screening view", "", "For KYC the costly error is a missed record: saying no role was found when the page has one. "
+                   "Answerable questions have a gold answer; unanswerable ones have none. One-date questions ask about a single date (\"in Oct 1996\"), the form of a PEP check.", "",
+                   "| Arm | Token F1 | Accuracy, answerable | Missed a record (95% CI) | Said no record when none exists | Accuracy, one-date questions |", "|---|---|---|---|---|---|"]
+            b["screening"] = []
+            for a, rs in rows.items():
+                v = screening(rs); b["screening"].append(dict(key=a, arm=ARM_NAMES[a], **v))
+                md.append(f"| {ARM_NAMES[a]} | {v['f1']:.1%} | {v['answerable_em']:.1%} | {v['missed']:.1%} ({v['missed_low']:.1%} to {v['missed_high']:.1%}) | {v['held_back']:.1%} | {v['one_date_em']:.1%} |")
+            v = b["screening"][0]
+            md += ["", f"Answerable: {v['answerable']}, unanswerable: {v['unanswerable']}, one-date: {v['one_date']}. The one-date split is a regular expression on the question text, applied after the run.", ""]
         if key == "mhrag_test" and rows:
             md += ["| Arm | " + " | ".join(("inference", "comparison", "temporal", "null")) + " |", "|---|---|---|---|---|"]
             for a, rs in rows.items():

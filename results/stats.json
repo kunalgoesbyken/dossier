@@ -121,8 +121,94 @@
      "only_baseline": 247,
      "p": 2.329870181991269e-19
     }
+   ],
+   "screening": [
+    {
+     "key": "A",
+     "arm": "Plain vector RAG",
+     "f1": 0.4157,
+     "answerable": 2613,
+     "answerable_em": 0.2954,
+     "missed": 0.4604,
+     "missed_low": 0.4409,
+     "missed_high": 0.4795,
+     "unanswerable": 465,
+     "held_back": 0.7097,
+     "one_date": 1411,
+     "one_date_em": 0.3494
+    },
+    {
+     "key": "B",
+     "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
+     "f1": 0.4564,
+     "answerable": 2613,
+     "answerable_em": 0.3536,
+     "missed": 0.3739,
+     "missed_low": 0.3544,
+     "missed_high": 0.3923,
+     "unanswerable": 465,
+     "held_back": 0.6022,
+     "one_date": 1411,
+     "one_date_em": 0.3749
+    },
+    {
+     "key": "C",
+     "arm": "Full page given (oracle, not retrieval)",
+     "f1": 0.462,
+     "answerable": 2613,
+     "answerable_em": 0.3567,
+     "missed": 0.377,
+     "missed_low": 0.3582,
+     "missed_high": 0.3953,
+     "unanswerable": 465,
+     "held_back": 0.6043,
+     "one_date": 1411,
+     "one_date_em": 0.3792
+    },
+    {
+     "key": "D",
+     "arm": "Graph facts only",
+     "f1": 0.5597,
+     "answerable": 2613,
+     "answerable_em": 0.4742,
+     "missed": 0.1573,
+     "missed_low": 0.1431,
+     "missed_high": 0.1715,
+     "unanswerable": 465,
+     "held_back": 0.4559,
+     "one_date": 1411,
+     "one_date_em": 0.46
+    },
+    {
+     "key": "Dx",
+     "arm": "Dossier: graph facts + linked source page",
+     "f1": 0.558,
+     "answerable": 2613,
+     "answerable_em": 0.4684,
+     "missed": 0.191,
+     "missed_low": 0.176,
+     "missed_high": 0.2067,
+     "unanswerable": 465,
+     "held_back": 0.4925,
+     "one_date": 1411,
+     "one_date_em": 0.4607
+    },
+    {
+     "key": "E",
+     "arm": "Ablation: linked source page, graph facts removed",
+     "f1": 0.4578,
+     "answerable": 2613,
+     "answerable_em": 0.3517,
+     "missed": 0.3808,
+     "missed_low": 0.3616,
+     "missed_high": 0.3995,
+     "unanswerable": 465,
+     "held_back": 0.6258,
+     "one_date": 1411,
+     "one_date_em": 0.3756
+    }
    ]
   }
  ],
- "updated": "2026-12-14 20:00 India Standard Time"
+ "updated": "2026-12-14 20:03 India Standard Time"
 }

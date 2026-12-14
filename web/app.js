@@ -245,7 +245,7 @@ function renderError(message) {
   why.hidden = false;
   $("#chains").replaceChildren();
   $("#gpath-box").hidden = true;
-  $("#proof").hidden = true;
+  $("#answer-source").hidden = true;
   $("#copy-case").hidden = true;
   $("#records").replaceChildren();
   $("#meter").replaceChildren();
@@ -348,7 +348,7 @@ function proofRecord(res) {
 }
 
 function renderProof(rec) {
-  const box = $("#proof");
+  const box = $("#answer-source");
   box.hidden = !rec;
   if (!rec) return;
   $("#proof-body").replaceChildren(
@@ -947,6 +947,39 @@ function testLines(bench, headlineKey) {
   return lines.length ? h("div", { class: "bench-tests" }, h("p", { class: "label", text: "Paired tests on the same questions" }), h("ul", null, lines)) : null;
 }
 
+function screeningTable(bench, headlineKey) {
+  const rows = (bench.screening || []).filter((v) => !REFERENCE_KEYS.has(v.key));
+  if (!rows.length) return null;
+  const pct = (x) => `${(x * 100).toFixed(1)}%`;
+  return h(
+    "div",
+    { class: "bench-tests" },
+    h("p", { class: "label", text: `Screening view: a missed record is a person with a role the method said it could not find (${rows[0].answerable.toLocaleString("en-US")} answerable questions)` }),
+    h(
+      "div",
+      { class: "bench-wrap" },
+      h(
+        "table",
+        null,
+        h("thead", null, h("tr", null, h("th", { text: "Method" }), h("th", { class: "num", text: "Missed a record" }), h("th", { class: "num", text: "Right on one-date questions" }))),
+        h(
+          "tbody",
+          null,
+          rows.map((v) =>
+            h(
+              "tr",
+              { class: v.key === headlineKey ? "is-ours" : null },
+              h("th", { scope: "row", "data-label": "Method", text: v.arm }),
+              h("td", { class: "num", "data-label": "Missed a record", text: `${pct(v.missed)} (${pct(v.missed_low)} to ${pct(v.missed_high)})` }),
+              h("td", { class: "num", "data-label": "Right on one-date questions", text: `${pct(v.one_date_em)} of ${v.one_date.toLocaleString("en-US")}` })
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
 function renderStats(data) {
   const box = $("#bench");
   box.replaceChildren(
@@ -970,7 +1003,7 @@ function renderStats(data) {
         ),
         h("tbody", null, bench.arms.map((arm) => armRow(arm, bench, headlineKey)))
       );
-      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table), testLines(bench, headlineKey));
+      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table), testLines(bench, headlineKey), screeningTable(bench, headlineKey));
     })
   );
 }

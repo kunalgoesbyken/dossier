@@ -23,3 +23,18 @@ Written by `python -m bench.report` from `results/`. Do not edit by hand.
 
 Graph build: store `hydradb`, extraction $21.05 (9,275,733 in / 2,355,120 out tokens), extract 323.8 s, ingest 196.8 s, failures 1.
 
+### Screening view
+
+For KYC the costly error is a missed record: saying no role was found when the page has one. Answerable questions have a gold answer; unanswerable ones have none. One-date questions ask about a single date ("in Oct 1996"), the form of a PEP check.
+
+| Arm | Token F1 | Accuracy, answerable | Missed a record (95% CI) | Said no record when none exists | Accuracy, one-date questions |
+|---|---|---|---|---|---|
+| Plain vector RAG | 41.6% | 29.5% | 46.0% (44.1% to 47.9%) | 71.0% | 34.9% |
+| Hybrid + rerank (BM25 + dense + cross-encoder) | 45.6% | 35.4% | 37.4% (35.4% to 39.2%) | 60.2% | 37.5% |
+| Full page given (oracle, not retrieval) | 46.2% | 35.7% | 37.7% (35.8% to 39.5%) | 60.4% | 37.9% |
+| Graph facts only | 56.0% | 47.4% | 15.7% (14.3% to 17.2%) | 45.6% | 46.0% |
+| Dossier: graph facts + linked source page | 55.8% | 46.8% | 19.1% (17.6% to 20.7%) | 49.2% | 46.1% |
+| Ablation: linked source page, graph facts removed | 45.8% | 35.2% | 38.1% (36.2% to 40.0%) | 62.6% | 37.6% |
+
+Answerable: 2613, unanswerable: 465, one-date: 1411. The one-date split is a regular expression on the question text, applied after the run.
+
