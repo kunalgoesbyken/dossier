@@ -1,0 +1,14 @@
+{
+  "entities": [
+    {"name": "Person"}, {"name": "Org"}, {"name": "Place"}, {"name": "Thing"},
+    {"name": "Tenure", "properties": [
+      {"name": "relation", "type": "string"},
+      {"name": "start", "type": "datetime"}, {"name": "end", "type": "datetime"},
+      {"name": "start_text", "type": "string"}, {"name": "end_text", "type": "string"},
+      {"name": "ongoing", "type": "boolean"}, {"name": "quote", "type": "string"}]}
+  ],
+  "relations": [
+    {"type": "SUBJECT", "from": {"types": ["Person", "Org", "Place", "Thing"]}, "to": {"types": ["Tenure"]}},
+    {"type": "OBJECT", "from": {"types": ["Tenure"]}, "to": {"types": ["Person", "Org", "Place", "Thing"]}}
+  ]
+}
