@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+
+  --paper: #F6F4EF;
+  --panel: #FFFEFB;
+  --rule: #D9D5CB;
+  --ink: #1B1A17;
+  --muted: #6B675E;
+  --accent: #B8420F;
+  --quote: #EFE9D6;
+  --edge: color-mix(in srgb, var(--ink) 50%, var(--panel));
+  --focus: var(--ink);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231B1A17' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-ui: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-lg: 22px;
+  --text-xl: 32px;
+  --text-hero: 44px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.55;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius: 6px;
+  --control-h: 36px;
+  --control-h-sm: 28px;
+  --hairline: 1px;
+  --ring: 2px;
+  --dur: 160ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --container: 1120px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --measure: 62ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151412;
+    --panel: #1C1B18;
+    --rule: #34322D;
+    --ink: #EDEAE2;
+    --muted: #A29E93;
+    --accent: #F08A5D;
+    --quote: #2A2720;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23EDEAE2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  }
+}

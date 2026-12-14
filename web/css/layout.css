@@ -1,0 +1,226 @@
+.container {
+  inline-size: 100%;
+  max-inline-size: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-start: var(--space-2);
+  z-index: 30;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-300%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-bottom: var(--hairline) solid var(--rule);
+  background: var(--paper);
+}
+
+.bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  min-block-size: var(--space-8);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.site-nav a {
+  padding-block: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: color var(--dur) var(--ease);
+}
+
+.site-nav a:hover {
+  color: var(--ink);
+}
+
+.menu-btn {
+  display: none;
+}
+
+.hero {
+  padding-block: var(--space-6) var(--space-4);
+}
+
+.hero h1 {
+  font-size: clamp(var(--text-xl), 5vw, var(--text-hero));
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin-block-start: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.panels {
+  padding-block: var(--space-5) var(--space-8);
+}
+
+.band {
+  padding-block: var(--space-8);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.band > .container > h2 {
+  margin-block-end: var(--space-5);
+}
+
+.band-intro {
+  max-inline-size: var(--measure);
+  margin-block-end: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-block-start: var(--space-3);
+  border-top: var(--hairline) solid var(--ink);
+}
+
+.steps h3 {
+  margin-block-end: var(--space-1);
+}
+
+.steps p {
+  color: var(--muted);
+}
+
+.foot {
+  padding-block: var(--space-5);
+  border-top: var(--hairline) solid var(--rule);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.foot-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+@media (max-width: 60rem) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .js .menu-btn {
+    display: inline-flex;
+  }
+
+  .js .site-nav {
+    display: none;
+    inline-size: 100%;
+    flex-direction: column;
+    padding-block-end: var(--space-3);
+  }
+
+  .js .site-nav.is-open {
+    display: flex;
+  }
+}
+
+@media (max-width: 40rem) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tabs {
+    gap: var(--space-4);
+  }
+
+  .band {
+    padding-block: var(--space-7);
+  }
+}
+
+.agents-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.config-code {
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow-x: auto;
+  line-height: var(--lh-body);
+}
+
+.tools h3 {
+  margin-block-end: var(--space-3);
+}
+
+.tool-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+}
+
+.tool-list code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 60rem) {
+  .agents-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .tool-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

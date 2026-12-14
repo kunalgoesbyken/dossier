@@ -1,4 +1,4 @@
-# Dossier: dated customer timelines with receipts
+# Dossier: dated customer timelines with source quotes
 
 Every customer due diligence file asks the same questions: what roles has this person held, when, and did any of them make them a politically exposed person (PEP) on the date that matters? The answers sit in the customer's own documents: a CV, an employer letter, a company registry extract, an annual report, a news clip.
 
@@ -56,7 +56,7 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 
 | Method | Missed a record: said "no role found" when the page has one (2,613 answerable questions) | Right on one-date questions, the form of a PEP check (1,411) |
 |---|---|---|
-| Plain vector RAG | 46.0% (44.1 to 47.9) | 34.9% |
+| Plain vector RAG | 46.0% (44.0 to 47.9) | 34.9% |
 | Hybrid + rerank | 37.4% (35.4 to 39.2) | 37.6% |
 | **Dossier** | **18.9% (17.3 to 20.4)** | **46.2%** |
 
@@ -76,7 +76,7 @@ A missed record is the costly error in screening: a role the documents or pages 
 | **Dossier: graph facts only** | **56.1% (54.2 to 58.0)** | 1,118 | $0.0029 |
 | Hybrid + rerank, 4,000-token context | 62.7% (60.9 to 64.6) | 3,988 | $0.0066 |
 
-Dossier beats both baselines at the same context budget (p = 2.6e-19 against vector, p = 2.2e-5 against hybrid). It loses to a hybrid that is given almost four times as much context (p = 4.6e-11), which is why we call this run secondary and lead with TimeQA. Dossier is far ahead on time questions (35.1% against 16.2% for the hybrid at the same budget) and behind on inference questions.
+Dossier beats both baselines at the same context budget (p = 2.6e-19 against vector, p = 2.2e-5 against hybrid). It loses to a hybrid that is given about 3.6 times as much context (p = 4.6e-11), which is why we call this run secondary and lead with TimeQA. Dossier is far ahead on time questions (35.1% against 16.2% for the hybrid at the same budget) and behind on inference questions.
 
 The full table, p95 latencies, token counts and the MultiHop-RAG run are in [`results/REPORT.md`](results/REPORT.md), written by `python -m bench.report` from the per-question rows.
 
@@ -114,7 +114,7 @@ make verify        # same, offline from the cache; numbers must match
 
 - The live site answers with Gemini flash-lite (about $0.0002 a question); the benchmark uses Claude Haiku. Live answers can differ from the benchmark rows.
 - The Customer file, the date conflicts and the public-office flag are product features; the benchmark tests only the dated-role reading step behind them.
-- The sample file's extractions are real model outputs saved with the repo, so the demo works offline. Your own documents are read live.
+- The sample file's extractions are real model outputs saved with the repo, so the sample loads without a model call. Your own documents are read live.
 - Dossier finds the role and flags roles that may be public office with one model call. Deciding is the analyst's call.
 - Extraction misses facts, and TimeQA's gold answers have noise: some "unanswerable" questions can be answered from the page.
 - The live demo runs in a GitHub Codespace. It stops after 4 idle hours, and documents added there reset on restart.

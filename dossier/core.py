@@ -30,6 +30,7 @@ _ext_lock = threading.Lock()
 SEED_DIR = os.path.join(APP_DIR, "data", "sample_case", "extractions")
 
 LIVE_MODEL = os.environ.get("DOSSIER_LIVE_MODEL", "gemini-3.5-flash-lite")
+FALLBACK_MODEL = os.environ.get("DOSSIER_FALLBACK_MODEL", "gemini-3.5-flash")
 PRICE_IN, PRICE_OUT = 0.10, 0.40
 GRAPHS = {"role": os.environ.get("DOSSIER_ROLE_GRAPH", "timeqa_test"), "media": os.environ.get("DOSSIER_MEDIA_GRAPH", "mhrag_test"), "cases": os.environ.get("DOSSIER_CASE_GRAPH", "dossier_cases")}
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
@@ -84,13 +85,17 @@ def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
         "contents": [{"role": "user", "parts": [{"text": user}]}],
         "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0},
     }
+    models = [LIVE_MODEL, FALLBACK_MODEL]
     for attempt in range(retries + 1):
         try:
-            response = httpx.post(GEMINI_URL.format(LIVE_MODEL), headers={"x-goog-api-key": key}, timeout=timeout, json=body)
+            response = httpx.post(GEMINI_URL.format(models[0]), headers={"x-goog-api-key": key}, timeout=timeout, json=body)
         except httpx.TransportError:
             if attempt == retries:
                 raise
         else:
+            if response.status_code == 429 and len(models) > 1:
+                models.pop(0)
+                continue
             if response.status_code not in RETRY_STATUS or attempt == retries:
                 break
         time.sleep(2 ** (attempt + 1) + random.random())

@@ -1,0 +1,155 @@
+.ak-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.ak-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ak-examples {
+  margin-inline-start: calc(-1 * var(--space-2));
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.ak-example {
+  block-size: auto;
+  min-block-size: var(--control-h);
+  padding-block: var(--space-2);
+  text-align: start;
+  white-space: normal;
+  line-height: var(--lh-snug);
+}
+
+.ak-asked {
+  font-size: var(--text-sm);
+}
+
+.ak-asked .tag {
+  margin-inline-start: var(--space-2);
+  color: var(--muted);
+  border-color: var(--rule);
+}
+
+.ak-answer {
+  max-inline-size: var(--measure);
+}
+
+.ak-proof {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: var(--measure);
+  margin: 0;
+}
+
+.ak-section {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.ak-block {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ak-meta .num {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ak-section:empty {
+  display: none;
+}
+
+.ak-note {
+  font-size: var(--text-xs);
+}
+
+.ak-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ak-step-name {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.ak-hop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding-inline-start: var(--space-5);
+  font-size: var(--text-xs);
+}
+
+.ak-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ak-chain .muted {
+  font-size: var(--text-xs);
+}
+
+.ak-records {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-end: var(--space-4);
+}
+
+.ak-t-row {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.ak-t-dates {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.ak-t-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+.ak-t-role .muted {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 40rem) {
+  .ak-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ak-t-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

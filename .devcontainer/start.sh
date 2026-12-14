@@ -18,3 +18,14 @@ docker run -d --name dossier --restart unless-stopped -p 7860:7860 \
   "$IMAGE"
 for _ in $(seq 1 100); do curl -sf localhost:7860/api/health >/dev/null && break; sleep 3; done
 curl -s -o /dev/null -H 'content-type: application/json' -d '{"question":"What position did John Bruton hold in Oct 1996?","kind":"role"}' localhost:7860/api/ask || true
+CF=$HOME/cloudflared
+[ -x "$CF" ] || { curl -fsSL -o "$CF" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x "$CF"; }
+if ! pgrep -f "cloudflared tunnel" >/dev/null 2>&1; then
+  rm -f "$HOME/tunnel-url.txt"
+  setsid nohup "$CF" tunnel --no-autoupdate --url http://localhost:7860 >"$HOME/tunnel.log" 2>&1 </dev/null &
+fi
+for _ in $(seq 1 30); do
+  u=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$HOME/tunnel.log" | head -1)
+  [ -n "$u" ] && { echo "$u" >"$HOME/tunnel-url.txt"; break; }
+  sleep 1
+done
