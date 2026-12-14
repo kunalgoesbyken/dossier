@@ -1,3 +1,4 @@
+import unicodedata
 from datetime import date, datetime, timezone
 
 MAX_QUESTION = 1000
@@ -56,6 +57,16 @@ def check_text(value, limit, label, minimum=1):
     if len(text) > limit:
         raise InputError(f"{label} is longer than {limit} characters")
     return text
+
+
+def name_words(value):
+    plain = unicodedata.normalize("NFKD", value.split("(")[0].casefold())
+    return set("".join(ch if ch.isalnum() else " " for ch in plain if not unicodedata.combining(ch)).split())
+
+
+def same_name(left, right):
+    a, b = name_words(left), name_words(right)
+    return bool(a and b) and (a <= b or b <= a)
 
 
 def find_entity(core, name, kind, as_of=None):

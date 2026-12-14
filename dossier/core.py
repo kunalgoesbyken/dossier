@@ -6,6 +6,7 @@ import os
 import random
 import threading
 import time
+from contextlib import contextmanager
 
 import httpx
 from selfgraph.ids import entity_id
@@ -14,7 +15,8 @@ from bench.common import CONFIG, RESULTS, chunk_tokens, ntok
 from bench.mhrag import run as mh
 from bench.store import open_graph
 from bench.timeqa import run as tq
-from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyError, InputError, check_date, check_since, check_text
+from dossier import wikipedia
+from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyError, InputError, check_date, check_since, check_text, need_date, same_name
 
 log = logging.getLogger("dossier")
 
@@ -27,6 +29,12 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 STOPS = {"STOP": "end_turn", "MAX_TOKENS": "max_tokens"}
 EXTRACT_TIMEOUT = 120
 KINDS = ("role", "media")
+WIKI_TAG = "w"
+SCREEN_WAIT = 60
+SCREEN_EXAMPLES = {"held": 4, "none_on_date": 2}
+SCREEN_EXAMPLE_TRIES = 60
+EXAMPLE_RELATION = "position held"
+HELD_RELATIONS = {"position held", "employer", "head of", "chief executive officer", "office holder", "member of political party", "member of organization"}
 
 ROLE_GAPS = {
     "entity_not_found": "No one by that name is in the graph.",
@@ -46,6 +54,7 @@ _live_pages = {}
 _live_count = int(time.time())
 _live_count_lock = threading.Lock()
 _live_busy = threading.Lock()
+_screen_examples = []
 
 
 def run_async(coro):
@@ -90,7 +99,7 @@ def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
 
 
 def extract_call(system, user, tag, max_tokens):
-    return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT, retries=1)
+    return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT, retries=2)
 
 
 def read_json(name, default):
@@ -159,8 +168,10 @@ def role_record(verified, tenure, fallback=""):
     record = tq.record(tenure, page)
     record["quote_verified"] = verified(tenure["props"], page)
     if page.startswith("live-"):
-        title = _live_pages.get(page) or tq.title_of(page.split("-", 2)[-1])
-        record.update(source_url=None, source_title=title, user_submitted=True)
+        _, tag, name = page.split("-", 2)
+        from_wikipedia = tag.endswith(WIKI_TAG)
+        title = _live_pages.get(page) or tq.title_of(name)
+        record.update(source_url=wikipedia.page_url(name) if from_wikipedia else None, source_title=title, user_submitted=not from_wikipedia)
     return record
 
 
@@ -335,16 +346,26 @@ def register_page(pages, page, title, text):
     return len(pages.chunks[page])
 
 
-def add_source(title, text):
-    if not _live_busy.acquire(blocking=False):
+@contextmanager
+def live_slot(wait=0):
+    if not _live_busy.acquire(timeout=wait):
         raise BusyError("Another source is being added. Try again in a moment.")
     try:
-        return _add_source(title, text)
+        yield
     finally:
         _live_busy.release()
 
 
-def _add_source(title, text):
+def utc_now():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def add_source(title, text):
+    with live_slot():
+        return _add_source(title, text)
+
+
+def _add_source(title, text, tag=""):
     global _live_count
     title = " ".join(check_text(title, MAX_TITLE, "title").replace("_", " ").split())
     if not title:
@@ -352,12 +373,12 @@ def _add_source(title, text):
     text = check_text(text, MAX_SOURCE, "text")
     with _live_count_lock:
         _live_count += 1
-        prefix = f"live-{_live_count}-"
+        prefix = f"live-{_live_count}{tag}-"
     S = state()
     graph = S["role"]
     page = title.replace(" ", "_")
     source_id = prefix + page
-    screened_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    screened_at = utc_now()
     steps = []
 
     started = time.time()
@@ -449,6 +470,130 @@ async def added_since(S, name, since):
 
 def changes(name, since):
     return run_async(added_since(state(), check_text(name, MAX_NAME, "name"), check_since(since)))
+
+
+async def graph_subject(graph, name):
+    first = None
+    for hit in await graph.entities.find(name):
+        entity = hit.entity
+        if entity.type == "Tenure" or not same_name(name, entity.name):
+            continue
+        tenures = await tq.tenures_of(graph, entity)
+        if tenures:
+            return entity, tenures
+        first = first or entity
+    return first, []
+
+
+def subject_tenures(name):
+    return run_async(graph_subject(state()["role"], name))
+
+
+def is_dated(tenure):
+    props = tenure["props"]
+    return bool(tq.span(props.get("start_text")) or tq.span(props.get("end_text")))
+
+
+def start_key(tenure):
+    props = tenure["props"]
+    return props.get("start_text") or props.get("end_text") or ""
+
+
+def classify(tenures, as_of):
+    dated = sorted(filter(is_dated, tenures), key=start_key)
+    roles = [t for t in dated if t["props"].get("relation") in HELD_RELATIONS]
+    held = tq.temporal(roles, {"mode": "point", "from": as_of, "to": None})
+    held_ids = {t["id"] for t in held}
+    verified = quote_checker(state()["src"].pages)
+    status = "held" if held else "none_on_date" if dated else "no_dated_roles"
+    return status, [role_record(verified, t) for t in sorted(held, key=start_key)], [role_record(verified, t) for t in dated if t["id"] not in held_ids]
+
+
+def screen_headline(status, as_of, held):
+    if status == "held":
+        return f"Held {len(held)} {'role' if len(held) == 1 else 'roles'} on {as_of}"
+    return {"none_on_date": f"No role on record covers {as_of}", "no_dated_roles": "No dated roles found for this name", "not_found": "No page found for this name"}[status]
+
+
+def screen_reply(started, usages, query, status, subject=None, held=(), history=(), origin="graph", fetched=None):
+    return reply(
+        started,
+        usages,
+        query=query,
+        status=status,
+        headline=screen_headline(status, query["as_of"], held),
+        subject=node(subject) if subject else None,
+        held=list(held),
+        history=list(history),
+        origin=origin,
+        fetched=fetched,
+        screened_at=utc_now(),
+    )
+
+
+def ingest_wikipedia(page):
+    with live_slot(SCREEN_WAIT):
+        if subject_tenures(page["title"])[1]:
+            return None
+        added = _add_source(page["title"], page["text"], WIKI_TAG)
+    return [{"inp": added["tokens_in"], "out": added["tokens_out"]}]
+
+
+def screen(name, as_of):
+    started = time.time()
+    name = " ".join(check_text(name, MAX_NAME, "name").split())
+    as_of = dt.date.fromisoformat(need_date(as_of)).isoformat()
+    query = {"name": name, "as_of": as_of}
+    subject, tenures = subject_tenures(name)
+    origin, fetched, usages = "graph", None, []
+    if not tenures:
+        page = wikipedia.fetch_person(name)
+        if page is None:
+            return screen_reply(started, [], query, "not_found")
+        subject, tenures = subject_tenures(page["title"])
+        if not tenures:
+            usages = ingest_wikipedia(page)
+            if usages is not None:
+                origin, fetched = "wikipedia", {"title": page["title"], "url": page["url"]}
+            subject, tenures = subject_tenures(page["title"])
+    status, held, history = classify(tenures, as_of)
+    return screen_reply(started, usages or [], query, status, subject, held, history, origin, fetched)
+
+
+def example_people():
+    people = []
+    for page, extraction in sorted(read_json(GRAPHS["role"] + ".extractions.json", {}).items()):
+        parsed = extraction.get("parsed") or {}
+        if parsed.get("subject_type") != "Person" or "(" in page:
+            continue
+        facts = tq.clean_facts([f for f in parsed.get("facts") or [] if isinstance(f, dict)])
+        starts = [s for s in (tq.span(f.get("start")) for f in facts) if s]
+        stays = [(s[0], e[1]) for s, e in ((tq.span(f.get("start")), tq.span(f.get("end"))) for f in facts if f["relation"] == EXAMPLE_RELATION) if s and e and s[0] < e[1]]
+        if len(stays) < 2:
+            continue
+        longest = max(stays, key=lambda stay: stay[1] - stay[0])
+        people.append((-len(stays), page, {"held": longest[0] + (longest[1] - longest[0]) / 2, "none_on_date": min(s[0] for s in starts) - dt.timedelta(days=365)}))
+    return [(tq.title_of(page), dates) for _, page, dates in sorted(people, key=lambda p: p[:2])]
+
+
+def build_screen_examples():
+    wanted = [kind for kind, count in SCREEN_EXAMPLES.items() for _ in range(count)]
+    found = []
+    for name, dates in example_people()[:SCREEN_EXAMPLE_TRIES]:
+        if len(found) == len(wanted):
+            break
+        expect = wanted[len(found)]
+        as_of = dates[expect].isoformat()
+        _, tenures = subject_tenures(name)
+        if tenures and classify(tenures, as_of)[0] == expect:
+            found.append({"name": name, "as_of": as_of, "expect": expect})
+    return found
+
+
+def screen_examples():
+    if not _screen_examples:
+        _screen_examples.extend(build_screen_examples())
+    return list(_screen_examples)
 
 
 def examples(kind):

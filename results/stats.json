@@ -9,28 +9,28 @@
      "arm": "Plain vector RAG",
      "key": "A",
      "n": 3078,
-     "accuracy": 0.358,
-     "ci_low": 0.3408,
+     "accuracy": 0.3577,
+     "ci_low": 0.3402,
      "ci_high": 0.3749,
-     "ctx_tokens": 992.1,
+     "ctx_tokens": 992.2,
      "cost_per_q": 0.001713,
      "cost_per_q_with_ingest": 0.001713,
-     "latency_p50_ms": 486,
-     "latency_p95_ms": 1121,
-     "abstain": 0.4981
+     "latency_p50_ms": 510,
+     "latency_p95_ms": 1145,
+     "abstain": 0.4974
     },
     {
      "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
      "key": "B",
      "n": 3078,
-     "accuracy": 0.3912,
-     "ci_low": 0.3736,
+     "accuracy": 0.3915,
+     "ci_low": 0.3739,
      "ci_high": 0.4087,
      "ctx_tokens": 994.2,
      "cost_per_q": 0.001717,
      "cost_per_q_with_ingest": 0.001717,
-     "latency_p50_ms": 910,
-     "latency_p95_ms": 1187,
+     "latency_p50_ms": 1422,
+     "latency_p95_ms": 1691,
      "abstain": 0.4084
     },
     {
@@ -51,87 +51,87 @@
      "arm": "Graph facts only",
      "key": "D",
      "n": 3078,
-     "accuracy": 0.4714,
-     "ci_low": 0.4539,
-     "ci_high": 0.4893,
-     "ctx_tokens": 195.1,
-     "cost_per_q": 0.001703,
-     "cost_per_q_with_ingest": 0.008543,
-     "latency_p50_ms": 1048,
-     "latency_p95_ms": 1332,
-     "abstain": 0.2024
+     "accuracy": 0.4727,
+     "ci_low": 0.4552,
+     "ci_high": 0.4909,
+     "ctx_tokens": 195.4,
+     "cost_per_q": 0.001704,
+     "cost_per_q_with_ingest": 0.008577,
+     "latency_p50_ms": 1074,
+     "latency_p95_ms": 1356,
+     "abstain": 0.2001
     },
     {
      "arm": "Dossier: graph facts + linked source page",
      "key": "Dx",
      "n": 3078,
-     "accuracy": 0.4721,
-     "ci_low": 0.4542,
-     "ci_high": 0.4893,
-     "ctx_tokens": 975.0,
-     "cost_per_q": 0.00293,
-     "cost_per_q_with_ingest": 0.009769,
-     "latency_p50_ms": 1328,
-     "latency_p95_ms": 2161,
-     "abstain": 0.2365
+     "accuracy": 0.473,
+     "ci_low": 0.4555,
+     "ci_high": 0.4899,
+     "ctx_tokens": 977.5,
+     "cost_per_q": 0.002934,
+     "cost_per_q_with_ingest": 0.009807,
+     "latency_p50_ms": 1528,
+     "latency_p95_ms": 2848,
+     "abstain": 0.2342
     },
     {
      "arm": "Ablation: linked source page, graph facts removed",
      "key": "E",
      "n": 3078,
-     "accuracy": 0.3931,
-     "ci_low": 0.3756,
-     "ci_high": 0.4103,
-     "ctx_tokens": 963.8,
-     "cost_per_q": 0.002923,
-     "cost_per_q_with_ingest": 0.009762,
-     "latency_p50_ms": 1275,
-     "latency_p95_ms": 1891,
-     "abstain": 0.4178
+     "accuracy": 0.3934,
+     "ci_low": 0.3759,
+     "ci_high": 0.4107,
+     "ctx_tokens": 966.4,
+     "cost_per_q": 0.002927,
+     "cost_per_q_with_ingest": 0.0098,
+     "latency_p50_ms": 1432,
+     "latency_p95_ms": 2469,
+     "abstain": 0.4165
     }
    ],
    "tests": [
     {
      "vs": "A",
-     "only_graph": 623,
-     "only_baseline": 272,
-     "p": 2.0019236195894084e-32
+     "only_graph": 626,
+     "only_baseline": 271,
+     "p": 4.4527799088110164e-33
     },
     {
      "vs": "B",
-     "only_graph": 497,
+     "only_graph": 499,
      "only_baseline": 248,
-     "p": 4.625582857957424e-20
+     "p": 2.5831998463586156e-20
     },
     {
      "vs": "C",
-     "only_graph": 501,
-     "only_baseline": 261,
-     "p": 2.531012675466218e-18
+     "only_graph": 503,
+     "only_baseline": 260,
+     "p": 9.899147819243303e-19
     },
     {
      "vs": "D",
      "only_graph": 196,
-     "only_baseline": 194,
-     "p": 0.9596234354265609
+     "only_baseline": 195,
+     "p": 1.0
     },
     {
      "vs": "E",
-     "only_graph": 490,
-     "only_baseline": 247,
-     "p": 2.329870181991269e-19
+     "only_graph": 493,
+     "only_baseline": 248,
+     "p": 1.471466444225966e-19
     }
    ],
    "screening": [
     {
      "key": "A",
      "arm": "Plain vector RAG",
-     "f1": 0.4157,
+     "f1": 0.4159,
      "answerable": 2613,
-     "answerable_em": 0.2954,
-     "missed": 0.4604,
-     "missed_low": 0.4409,
-     "missed_high": 0.4795,
+     "answerable_em": 0.2951,
+     "missed": 0.4596,
+     "missed_low": 0.4401,
+     "missed_high": 0.4788,
      "unanswerable": 465,
      "held_back": 0.7097,
      "one_date": 1411,
@@ -140,16 +140,16 @@
     {
      "key": "B",
      "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
-     "f1": 0.4564,
+     "f1": 0.4567,
      "answerable": 2613,
-     "answerable_em": 0.3536,
+     "answerable_em": 0.354,
      "missed": 0.3739,
      "missed_low": 0.3544,
      "missed_high": 0.3923,
      "unanswerable": 465,
      "held_back": 0.6022,
      "one_date": 1411,
-     "one_date_em": 0.3749
+     "one_date_em": 0.3756
     },
     {
      "key": "C",
@@ -168,47 +168,47 @@
     {
      "key": "D",
      "arm": "Graph facts only",
-     "f1": 0.5597,
+     "f1": 0.561,
      "answerable": 2613,
-     "answerable_em": 0.4742,
-     "missed": 0.1573,
-     "missed_low": 0.1431,
-     "missed_high": 0.1715,
+     "answerable_em": 0.4761,
+     "missed": 0.155,
+     "missed_low": 0.1412,
+     "missed_high": 0.1692,
      "unanswerable": 465,
-     "held_back": 0.4559,
+     "held_back": 0.4538,
      "one_date": 1411,
-     "one_date_em": 0.46
+     "one_date_em": 0.4621
     },
     {
      "key": "Dx",
      "arm": "Dossier: graph facts + linked source page",
-     "f1": 0.558,
+     "f1": 0.5589,
      "answerable": 2613,
-     "answerable_em": 0.4684,
-     "missed": 0.191,
-     "missed_low": 0.176,
-     "missed_high": 0.2067,
+     "answerable_em": 0.47,
+     "missed": 0.1887,
+     "missed_low": 0.173,
+     "missed_high": 0.204,
      "unanswerable": 465,
-     "held_back": 0.4925,
+     "held_back": 0.4903,
      "one_date": 1411,
-     "one_date_em": 0.4607
+     "one_date_em": 0.4621
     },
     {
      "key": "E",
      "arm": "Ablation: linked source page, graph facts removed",
-     "f1": 0.4578,
+     "f1": 0.4581,
      "answerable": 2613,
-     "answerable_em": 0.3517,
-     "missed": 0.3808,
-     "missed_low": 0.3616,
-     "missed_high": 0.3995,
+     "answerable_em": 0.3521,
+     "missed": 0.3793,
+     "missed_low": 0.3601,
+     "missed_high": 0.3976,
      "unanswerable": 465,
      "held_back": 0.6258,
      "one_date": 1411,
-     "one_date_em": 0.3756
+     "one_date_em": 0.3763
     }
    ]
   }
  ],
- "updated": "2026-12-14 20:03 India Standard Time"
+ "updated": "2026-12-14 20:43 India Standard Time"
 }

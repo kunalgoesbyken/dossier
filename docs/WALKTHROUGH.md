@@ -28,7 +28,7 @@ About 3 minutes. Screen plus face cam, your own voice. Talk the bullets in your 
 
 ## 2:15 Proof (screen, 35 s)
 
-- Open `results/REPORT.md`. Read the headline: 47.2% for Dossier against 39.1% for the strong hybrid and 35.8% for plain vector RAG, on 3,078 official test questions, same model and same text.
+- Open `results/REPORT.md`. Read the headline: 47.3% for Dossier against 39.1% for the strong hybrid and 35.8% for plain vector RAG, on 3,078 official test questions, same model and same text.
 - Show the ablation row: the same passages without the graph facts score like the hybrid, so the gain comes from the graph.
 - Say the honest parts: graph facts alone tie with Dossier, cost per question is higher once the graph build is counted, and MultiHop-RAG has no official split.
 - Show the `eval` GitHub Actions run and `make verify`: anyone can rerun every number from the cache for free.

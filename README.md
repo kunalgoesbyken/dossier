@@ -36,10 +36,10 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 
 | Method | Accuracy (95% range) | Cost per question | Median time |
 |---|---|---|---|
-| Plain vector RAG | 35.8% (34.1 to 37.5) | $0.0017 | 0.5 s |
-| Hybrid: BM25 + dense + cross-encoder rerank | 39.1% (37.4 to 40.9) | $0.0017 | 0.9 s |
-| **Dossier: graph facts + linked source page** | **47.2% (45.4 to 48.9)** | $0.0029, or $0.0098 with the graph build | 1.3 s |
-| Ablation: the same page, graph facts removed | 39.3% (37.6 to 41.0) | $0.0029 | 1.3 s |
+| Plain vector RAG | 35.8% (34.0 to 37.5) | $0.0017 | 0.5 s |
+| Hybrid: BM25 + dense + cross-encoder rerank | 39.1% (37.4 to 40.9) | $0.0017 | 1.4 s |
+| **Dossier: graph facts + linked source page** | **47.3% (45.6 to 49.0)** | $0.0029, or $0.0098 with the graph build | 1.5 s |
+| Ablation: the same page, graph facts removed | 39.3% (37.6 to 41.1) | $0.0029 | 1.4 s |
 | Full page given (oracle, not retrieval) | 39.4% (37.6 to 41.1) | $0.0038 | 0.4 s |
 
 **What this means for a screening team** (same rows, "Screening view" in the report):
@@ -47,15 +47,15 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 | Method | Missed a record: said "no role found" when the page has one (2,613 answerable questions) | Right on one-date questions, the form of a PEP check (1,411) |
 |---|---|---|
 | Plain vector RAG | 46.0% (44.1 to 47.9) | 34.9% |
-| Hybrid + rerank | 37.4% (35.4 to 39.2) | 37.5% |
-| **Dossier** | **19.1% (17.6 to 20.7)** | **46.1%** |
+| Hybrid + rerank | 37.4% (35.4 to 39.2) | 37.6% |
+| **Dossier** | **18.9% (17.3 to 20.4)** | **46.2%** |
 
-A missed record is the costly error in screening: a PEP cleared as "nothing found". Dossier halves it (graph facts alone miss even fewer, 15.7%). The trade-off, also in the report: on the 465 questions with no gold answer, Dossier correctly says "no record" 49% of the time against the hybrid's 60%, so it sends more answers to the analyst to check, each with its quote.
+A missed record is the costly error in screening: a PEP cleared as "nothing found". Dossier halves it (graph facts alone miss even fewer, 15.5%). The trade-off, also in the report: on the 465 questions with no gold answer, Dossier correctly says "no record" 49% of the time against the hybrid's 60%, so it sends more answers to the analyst to check, each with its quote.
 
-- Against the hybrid, Dossier alone was right on 497 questions and the hybrid alone on 248 (McNemar p = 4.6e-20).
+- Against the hybrid, Dossier alone was right on 499 questions and the hybrid alone on 248 (McNemar p = 2.6e-20).
 - The gain comes from the graph: the same source passages without the dated facts score the same as the hybrid.
-- Graph facts alone score 47.1%, a tie with Dossier (p = 0.96). The linked page is kept because it lets the answer quote a full sentence, not because it scores higher.
-- The graph build (one LLM pass over every page) cost $21.05. The "with the graph build" figure spreads it over the 3,078 questions.
+- Graph facts alone score 47.3%, a tie with Dossier (p = 1.0). The linked page is kept because it lets the answer quote a full sentence, not because it scores higher.
+- The graph build (one LLM pass over every page) cost $21.16. The "with the graph build" figure spreads it over the 3,078 questions.
 
 The full table, p95 latencies, token counts and the MultiHop-RAG adverse-media run are in [`results/REPORT.md`](results/REPORT.md), written by `python -m bench.report` from the per-question rows.
 

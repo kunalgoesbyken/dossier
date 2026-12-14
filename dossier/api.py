@@ -4,7 +4,7 @@ import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -22,6 +22,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 ASK_LIMIT = int(os.environ.get("DOSSIER_ASK_PER_MIN", "20"))
 MCP_LIMIT = int(os.environ.get("DOSSIER_MCP_PER_MIN", "60"))
 SOURCE_LIMIT = int(os.environ.get("DOSSIER_SOURCE_PER_MIN", "5"))
+SCREEN_LIMIT = int(os.environ.get("DOSSIER_SCREEN_PER_MIN", "30"))
 MAX_SINCE = 40
 TRUST_PROXY = bool(os.environ.get("DOSSIER_TRUST_PROXY"))
 MAX_KEYS = 10000
@@ -58,6 +59,7 @@ class Limiter:
 ask_limiter = Limiter(ASK_LIMIT)
 mcp_limiter = Limiter(MCP_LIMIT)
 source_limiter = Limiter(SOURCE_LIMIT)
+screen_limiter = Limiter(SCREEN_LIMIT)
 
 
 def client_ip(request):
@@ -77,6 +79,11 @@ class AskBody(BaseModel):
     @classmethod
     def valid_as_of(cls, value):
         return check_date(value)
+
+
+class ScreenBody(BaseModel):
+    name: Any = None
+    as_of: Any = None
 
 
 class SourceBody(BaseModel):
@@ -105,6 +112,8 @@ async def rate_limit(request: Request, call_next):
         limiter = ask_limiter
     elif path == "/api/sources" and request.method == "POST":
         limiter = source_limiter
+    elif path == "/api/screen" and request.method == "POST":
+        limiter = screen_limiter
     elif path.startswith("/mcp") and request.method == "POST":
         limiter = mcp_limiter
     if limiter is not None and not limiter.allow(client_ip(request)):
@@ -132,6 +141,16 @@ def api_ask(body: AskBody):
         return core.ask(check_text(body.question, MAX_QUESTION, "question", MIN_QUESTION), body.kind, body.as_of)
 
     return run(answer)
+
+
+@app.post("/api/screen")
+def api_screen(body: ScreenBody):
+    return run(core.screen, body.name, body.as_of)
+
+
+@app.get("/api/screen/examples")
+def api_screen_examples():
+    return run(core.screen_examples)
 
 
 @app.get("/api/entity")

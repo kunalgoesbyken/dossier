@@ -6,22 +6,22 @@ Written by `python -m bench.report` from `results/`. Do not edit by hand.
 
 | Arm | Accuracy | 95% CI | Context tokens | $ / question | $ / question incl. graph build | p50 / p95 latency |
 |---|---|---|---|---|---|---|
-| Plain vector RAG | 35.8% | 34.1% to 37.5% | 992 | $0.00171 | $0.00171 | 486 / 1121 ms |
-| Hybrid + rerank (BM25 + dense + cross-encoder) | 39.1% | 37.4% to 40.9% | 994 | $0.00172 | $0.00172 | 910 / 1187 ms |
+| Plain vector RAG | 35.8% | 34.0% to 37.5% | 992 | $0.00171 | $0.00171 | 510 / 1145 ms |
+| Hybrid + rerank (BM25 + dense + cross-encoder) | 39.1% | 37.4% to 40.9% | 994 | $0.00172 | $0.00172 | 1422 / 1691 ms |
 | Full page given (oracle, not retrieval) | 39.4% | 37.6% to 41.1% | 2288 | $0.00377 | $0.00377 | 420 / 707 ms |
-| Graph facts only | 47.1% | 45.4% to 48.9% | 195 | $0.00170 | $0.00854 | 1048 / 1332 ms |
-| Dossier: graph facts + linked source page | 47.2% | 45.4% to 48.9% | 975 | $0.00293 | $0.00977 | 1328 / 2161 ms |
-| Ablation: linked source page, graph facts removed | 39.3% | 37.6% to 41.0% | 964 | $0.00292 | $0.00976 | 1275 / 1891 ms |
+| Graph facts only | 47.3% | 45.5% to 49.1% | 195 | $0.00170 | $0.00858 | 1074 / 1356 ms |
+| Dossier: graph facts + linked source page | 47.3% | 45.6% to 49.0% | 978 | $0.00293 | $0.00981 | 1528 / 2848 ms |
+| Ablation: linked source page, graph facts removed | 39.3% | 37.6% to 41.1% | 966 | $0.00293 | $0.00980 | 1432 / 2469 ms |
 
 | Paired test | Only graph right | Only baseline right | McNemar p |
 |---|---|---|---|
-| Graph vs Plain vector RAG | 623 | 272 | 2e-32 |
-| Graph vs Hybrid + rerank (BM25 + dense + cross-encoder) | 497 | 248 | 4.6e-20 |
-| Graph vs Full page given (oracle, not retrieval) | 501 | 261 | 2.5e-18 |
-| Graph vs Graph facts only | 196 | 194 | 0.96 |
-| Graph vs Ablation: linked source page, graph facts removed | 490 | 247 | 2.3e-19 |
+| Graph vs Plain vector RAG | 626 | 271 | 4.5e-33 |
+| Graph vs Hybrid + rerank (BM25 + dense + cross-encoder) | 499 | 248 | 2.6e-20 |
+| Graph vs Full page given (oracle, not retrieval) | 503 | 260 | 9.9e-19 |
+| Graph vs Graph facts only | 196 | 195 | 1 |
+| Graph vs Ablation: linked source page, graph facts removed | 493 | 248 | 1.5e-19 |
 
-Graph build: store `hydradb`, extraction $21.05 (9,275,733 in / 2,355,120 out tokens), extract 323.8 s, ingest 196.8 s, failures 1.
+Graph build: store `hydradb`, extraction $21.16 (9,317,151 in / 2,367,631 out tokens), extract 38.1 s, ingest 298.9 s, failures 0.
 
 ### Screening view
 
@@ -29,12 +29,12 @@ For KYC the costly error is a missed record: saying no role was found when the p
 
 | Arm | Token F1 | Accuracy, answerable | Missed a record (95% CI) | Said no record when none exists | Accuracy, one-date questions |
 |---|---|---|---|---|---|
-| Plain vector RAG | 41.6% | 29.5% | 46.0% (44.1% to 47.9%) | 71.0% | 34.9% |
-| Hybrid + rerank (BM25 + dense + cross-encoder) | 45.6% | 35.4% | 37.4% (35.4% to 39.2%) | 60.2% | 37.5% |
+| Plain vector RAG | 41.6% | 29.5% | 46.0% (44.0% to 47.9%) | 71.0% | 34.9% |
+| Hybrid + rerank (BM25 + dense + cross-encoder) | 45.7% | 35.4% | 37.4% (35.4% to 39.2%) | 60.2% | 37.6% |
 | Full page given (oracle, not retrieval) | 46.2% | 35.7% | 37.7% (35.8% to 39.5%) | 60.4% | 37.9% |
-| Graph facts only | 56.0% | 47.4% | 15.7% (14.3% to 17.2%) | 45.6% | 46.0% |
-| Dossier: graph facts + linked source page | 55.8% | 46.8% | 19.1% (17.6% to 20.7%) | 49.2% | 46.1% |
-| Ablation: linked source page, graph facts removed | 45.8% | 35.2% | 38.1% (36.2% to 40.0%) | 62.6% | 37.6% |
+| Graph facts only | 56.1% | 47.6% | 15.5% (14.1% to 16.9%) | 45.4% | 46.2% |
+| Dossier: graph facts + linked source page | 55.9% | 47.0% | 18.9% (17.3% to 20.4%) | 49.0% | 46.2% |
+| Ablation: linked source page, graph facts removed | 45.8% | 35.2% | 37.9% (36.0% to 39.8%) | 62.6% | 37.6% |
 
 Answerable: 2613, unanswerable: 465, one-date: 1411. The one-date split is a regular expression on the question text, applied after the run.
 

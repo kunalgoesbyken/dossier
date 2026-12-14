@@ -5,12 +5,12 @@ const KINDS = {
   role: {
     label: "Role on a date",
     placeholder: "What position did John Bruton hold in Oct 1996?",
-    hint: "Name a person and a date. Roles, teams, employers and spouses from 749 Wikipedia pages.",
+    hint: "Name a person and a date. Roles, teams, employers and spouses from Wikipedia pages.",
   },
   media: {
     label: "Adverse media",
     placeholder: "Did TechCrunch report on a product before The Verge reported on it?",
-    hint: "Questions that need several of 609 news articles from late 2023.",
+    hint: "Questions that need several news articles from late 2023.",
   },
 };
 
@@ -32,10 +32,22 @@ const STATUS_TEXT = {
   429: "Too many requests right now. Wait a minute, then try again.",
   502: "The reading service did not answer. Try again in a moment.",
 };
+const BATCH_MAX = 25;
+const NAME_MAX = 200;
+const DEFAULT_WAIT = 20;
+const MAX_WAIT = 60;
+const SLOW_AFTER = 2;
+const DATE_FORM = /^\d{4}-\d{2}-\d{2}$/;
+const DISCLAIMER = "This note is decision support for an analyst to review, not a compliance determination.";
+const EXPLAIN = {
+  none_on_date: (res) => `${nameOf(res)} has dated roles on record, but none covers ${res.query.as_of}. The other dated records are listed below.`,
+  no_dated_roles: (res) => `Dossier found ${nameOf(res)} but no role with dates, so it cannot say what they held on ${res.query.as_of}. A longer profile can be added below.`,
+  not_found: () => "Check the spelling, or add a page about them below.",
+};
 const BAD_INPUT = "That input was not accepted. Check its length and try again.";
 const OFFLINE = "Could not reach the server. Check your connection and try again.";
 
-const state = { kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, checkedAt: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
+const state = { mode: "screen", screenToken: 0, screenRes: null, batch: null, examples: [], kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, checkedAt: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
 const examplesCache = {};
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -55,13 +67,13 @@ function h(tag, props, ...kids) {
 }
 
 async function failure(res) {
-  if (STATUS_TEXT[res.status]) return STATUS_TEXT[res.status];
   let body = null;
   try {
     body = await res.json();
   } catch {}
   if (typeof (body && body.detail) === "string") return body.detail;
-  if (res.status === 422) return "Check the question and the date, then try again.";
+  if (STATUS_TEXT[res.status]) return STATUS_TEXT[res.status];
+  if (res.status === 422) return "Check what you typed and try again.";
   if (res.status === 400) return BAD_INPUT;
   return "Something went wrong. Try again.";
 }
@@ -73,7 +85,12 @@ async function api(path, options) {
   } catch {
     throw new Error(OFFLINE);
   }
-  if (!res.ok) throw new Error(await failure(res));
+  if (!res.ok) {
+    const err = new Error(await failure(res));
+    err.status = res.status;
+    err.retryAfter = Number(res.headers.get("retry-after")) || 0;
+    throw err;
+  }
   return res.json();
 }
 
@@ -317,7 +334,7 @@ function sourceLink(rec) {
 
 const demoChip = (rec) => (rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null);
 
-function recordItem(rec, withCover = true) {
+function recordItem(rec, withCover = true, notFound = "Paraphrased") {
   return h(
     "li",
     { class: "rec" },
@@ -333,7 +350,7 @@ function recordItem(rec, withCover = true) {
     h(
       "p",
       { class: "source" },
-      verifiedChip(rec, "Quote found in source", "Paraphrased"),
+      verifiedChip(rec, "Quote found in source", notFound),
       sourceLink(rec),
       rec.published_at ? h("span", { class: "measured", text: `published ${rec.published_at}` }) : null,
       h("span", { class: "measured", text: rec.source_id })
@@ -416,7 +433,7 @@ function subjectOf(res) {
   return (res.graph_path && res.graph_path[0] && res.graph_path[0].name) || (res.path && res.path[0] && res.path[0].from.name) || null;
 }
 
-function caseNote(res) {
+function askNote(res) {
   const parse = res.parse || {};
   const asked = [parse.from, parse.to].filter(Boolean).join(" to ");
   const rec = res.abstained ? null : proofRecord(res);
@@ -429,14 +446,38 @@ function caseNote(res) {
     `As of: ${state.asOf || asked || "not stated"}`,
     `Result: ${res.abstained ? `no answer. ${res.answer}` : res.answer}`,
   ];
-  if (rec) {
-    lines.push(
-      `Record: ${rec.text}, ${rangeText(rec)}`,
-      `Evidence: "${rec.quote}" (${rec.quote_verified ? "found word for word in the source" : "paraphrased"})`,
-      `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ", added by hand in this demo"}`
-    );
-  }
-  lines.push(`Model: ${res.model}, ${money(res.cost_usd)}, ${duration(res.latency_ms)}`, "This note is evidence for an analyst to review, not a decision.");
+  if (rec) lines.push(...evidenceLines(rec));
+  lines.push(runLine(res), DISCLAIMER);
+  return lines.join("\n");
+}
+
+function evidenceLines(rec, found = "found word for word in the source", notFound = "paraphrased") {
+  return [
+    `Record: ${rec.text}, ${rangeText(rec)}`,
+    `Evidence: "${rec.quote}" (${rec.quote_verified ? found : notFound})`,
+    `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ", added by hand in this demo"}`,
+  ];
+}
+
+const runLine = (res) => `Model: ${res.model}, ${money(res.cost_usd)}, ${duration(res.latency_ms)}`;
+
+const nameOf = (res) => (res.subject && res.subject.name) || res.query.name;
+
+function caseNote(res) {
+  const origin = res.origin === "wikipedia" && res.fetched ? `read from Wikipedia: ${res.fetched.title}, ${res.fetched.url}` : "already in the graph";
+  const lines = [
+    "Dossier screening note",
+    `Screened: ${stamp(res.screened_at)}`,
+    `Customer: ${res.query.name}`,
+    `Matched: ${res.subject ? `${res.subject.name} (${origin})` : "no match"}`,
+    `Onboarding date: ${res.query.as_of}`,
+    `Result: ${res.headline}`,
+  ];
+  res.held.forEach((rec, i) => {
+    lines.push(`Role ${i + 1}`);
+    lines.push(...(rec.quote ? evidenceLines(rec, "quote found in the source", "quote not found in the source") : [`Record: ${rec.text}, ${rangeText(rec)}`, "Evidence: no quoted sentence"]));
+  });
+  lines.push(runLine(res), DISCLAIMER);
   return lines.join("\n");
 }
 
@@ -447,23 +488,23 @@ function flash(button, text, rest) {
   }, 1800);
 }
 
-function saveFile(name, text) {
-  const link = h("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: name });
+function saveFile(name, text, type = "text/plain") {
+  const link = h("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-async function copyCase(event) {
-  const button = event.currentTarget;
-  const text = caseNote(state.result);
+async function copyText(button, text, file, rest) {
   try {
     await navigator.clipboard.writeText(text);
-    flash(button, "Copied", "Copy case note");
+    flash(button, "Copied", rest);
   } catch {
-    saveFile("dossier-case-note.txt", text);
-    flash(button, "Saved as a file", "Copy case note");
+    saveFile(file, text);
+    flash(button, "Saved as a file", rest);
   }
 }
+
+const copyCase = (event) => copyText(event.currentTarget, askNote(state.result), "dossier-case-note.txt", "Copy case note");
 
 function hideTimeline() {
   $("#timeline").hidden = true;
@@ -781,7 +822,7 @@ function renderSource(data, title) {
   renderMeter($("#source-meter"), [["Facts written", String(written)], ...tokenItems(data)]);
   $("#source-next").hidden = !subject;
   if (subject) {
-    $("#source-ask").textContent = `Ask about ${subject}`;
+    $("#source-ask").textContent = `Screen ${subject}`;
     $("#source-ask").dataset.subject = subject;
   }
   $("#source-out").hidden = false;
@@ -816,12 +857,11 @@ async function onSourceSubmit(event) {
   }
 }
 
-function askAbout(subject) {
-  $("#kind-role").checked = true;
-  setKind("role");
-  $("#question").value = `What position does ${subject} hold?`;
-  $("#ask").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-  $("#question").focus({ preventScroll: true });
+function screenAbout(subject) {
+  setMode("screen");
+  $("#screen-name").value = subject;
+  $("#screen").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  $("#screen-name").focus({ preventScroll: true });
 }
 
 function renderChanges(data, name, since) {
@@ -882,7 +922,7 @@ function bindSource() {
   update();
   renderPipeline("idle");
   $("#source-form").addEventListener("submit", onSourceSubmit);
-  $("#source-ask").addEventListener("click", (event) => askAbout(event.currentTarget.dataset.subject));
+  $("#source-ask").addEventListener("click", (event) => screenAbout(event.currentTarget.dataset.subject));
   $("#source-changes").addEventListener("click", (event) => state.source && openChanges(state.source.subject, state.source.since, event.currentTarget));
   $("#changes-close").addEventListener("click", closeChanges);
   $("#source-sample").addEventListener("click", () => {
@@ -891,6 +931,338 @@ function bindSource() {
     update();
     $("#source-submit").focus();
   });
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function setMode(mode) {
+  state.mode = mode;
+  $("main").dataset.mode = mode;
+  $(`#mode-${mode}`).checked = true;
+  document.querySelectorAll("[data-panel]").forEach((el) => {
+    el.hidden = el.dataset.panel !== mode;
+  });
+}
+
+async function screenCall(name, asOf, onWait) {
+  const options = { method: "POST", body: JSON.stringify({ name, as_of: asOf }) };
+  try {
+    return await api("/api/screen", options);
+  } catch (err) {
+    if (err.status !== 429) throw err;
+    const seconds = Math.min(err.retryAfter || DEFAULT_WAIT, MAX_WAIT);
+    onWait(seconds);
+    await sleep(seconds * 1000);
+    return api("/api/screen", options);
+  }
+}
+
+function validDate(text) {
+  return DATE_FORM.test(text) && isoOf(dayOf(text)) === text;
+}
+
+function pendingText(name, seconds, waiting) {
+  if (waiting) return `Too many requests. Waiting ${waiting} s, then trying again.`;
+  if (seconds < SLOW_AFTER) return `Checking the graph for ${name}.`;
+  return `Reading their Wikipedia page. A name that is not in the graph yet takes 5 to 20 seconds. ${seconds} s`;
+}
+
+function showScreenError(message) {
+  const box = $("#screen-error");
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+function matchLine(res) {
+  if (!res.subject) return h("p", { class: "asked" }, `No match for “${res.query.name}”`);
+  const typed = res.subject.name.toLowerCase() === res.query.name.trim().toLowerCase() ? null : ` You typed “${res.query.name}”.`;
+  if (res.origin === "wikipedia" && res.fetched) return h("p", { class: "asked" }, "Matched from Wikipedia: ", h("a", { href: res.fetched.url, target: "_blank", rel: "noopener noreferrer", text: res.fetched.title }), typed);
+  return h("p", { class: "asked" }, "In the graph.", typed);
+}
+
+function renderScreen(res) {
+  const history = res.history || [];
+  const explain = EXPLAIN[res.status];
+  const meter = h("div", { class: "meter" });
+  renderMeter(meter, [["Time", duration(res.latency_ms)], ...tokenItems(res)]);
+  const copy = h("button", { class: "btn btn--small", type: "button", text: "Copy case note" });
+  copy.addEventListener("click", () => copyText(copy, caseNote(res), "dossier-case-note.txt", "Copy case note"));
+  $("#screen-card").replaceChildren(
+    h(
+      "header",
+      { class: "card-head" },
+      h("div", { class: "card-title-box" }, h("h2", { class: "card-title", tabindex: "-1", text: nameOf(res) }), matchLine(res)),
+      h("span", { class: "chip", text: `Onboarding date ${res.query.as_of}` })
+    ),
+    h(
+      "div",
+      { class: "answer" },
+      h("p", { class: `answer-value${res.status === "held" ? "" : " answer-value--plain"}`, text: res.headline }),
+      explain ? h("p", { class: "answer-why", text: explain(res) }) : null,
+      res.held.length ? h("ol", { class: "records roles" }, res.held.map((rec) => recordItem(rec, false, "Quote not found"))) : null,
+      h("div", { class: "answer-foot" }, meter, copy)
+    ),
+    history.length
+      ? h("details", { class: "more", open: res.status === "none_on_date" }, h("summary", { text: `Other dated records (${history.length})` }), h("div", { class: "more-body" }, h("ol", { class: "records" }, history.map((rec) => recordItem(rec, false, "Quote not found")))))
+      : null
+  );
+}
+
+function renderScreenPending(name, seconds, waiting) {
+  $("#screen-card").replaceChildren(
+    h("header", { class: "card-head" }, h("div", { class: "card-title-box" }, h("h2", { class: "card-title", text: name }))),
+    h("div", { class: "answer" }, h("p", { class: "answer-value answer-value--plain answer-busy", text: pendingText(name, seconds, waiting) }))
+  );
+}
+
+function renderScreenError(message) {
+  $("#screen-card").replaceChildren(h("div", { class: "answer answer--none" }, h("p", { class: "answer-value answer-value--plain", text: "No result yet" }), h("p", { class: "answer-why", text: message })));
+}
+
+async function runScreen(name, asOf) {
+  const mine = ++state.screenToken;
+  const section = $("#screen-result");
+  const wasHidden = section.hidden;
+  const button = $("#screen-submit");
+  const started = Date.now();
+  let waiting = 0;
+  section.hidden = false;
+  if (wasHidden) section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  $("#screen-card").setAttribute("aria-busy", "true");
+  const tick = () => renderScreenPending(name, Math.round((Date.now() - started) / 1000), waiting);
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    const res = await screenCall(name, asOf, (seconds) => {
+      waiting = seconds;
+      tick();
+    });
+    if (mine !== state.screenToken) return;
+    clearInterval(timer);
+    state.screenRes = res;
+    renderScreen(res);
+  } catch (err) {
+    if (mine === state.screenToken) {
+      clearInterval(timer);
+      renderScreenError(err.message);
+    }
+  } finally {
+    clearInterval(timer);
+    if (mine === state.screenToken) {
+      button.disabled = false;
+      button.setAttribute("aria-busy", "false");
+      $("#screen-card").setAttribute("aria-busy", "false");
+    }
+  }
+}
+
+function onScreenSubmit(event) {
+  event.preventDefault();
+  const name = $("#screen-name").value.trim();
+  const asOf = $("#screen-date").value;
+  if (!name || !validDate(asOf)) {
+    showScreenError(!name ? "Type the customer’s name first." : "Pick the onboarding date.");
+    $(!name ? "#screen-name" : "#screen-date").focus();
+    return;
+  }
+  showScreenError("");
+  runScreen(name, asOf);
+}
+
+function parseBatch(text) {
+  const rows = [];
+  const bad = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    const cut = line.includes("\t") ? line.lastIndexOf("\t") : line.lastIndexOf(",");
+    const name = cut < 0 ? "" : line.slice(0, cut).trim();
+    const date = cut < 0 ? "" : line.slice(cut + 1).trim();
+    if (!name || !date) bad.push(`Line ${i + 1}: add a name and a date, like Jane Roe, 2020-03-01.`);
+    else if (name.length > NAME_MAX) bad.push(`Line ${i + 1}: the name is longer than ${NAME_MAX} characters.`);
+    else if (!validDate(date)) bad.push(`Line ${i + 1}: write the date as YYYY-MM-DD, like 2020-03-01.`);
+    else rows.push({ name, asOf: date });
+  });
+  if (rows.length > BATCH_MAX) bad.push(`The list has ${rows.length} rows. The limit is ${BATCH_MAX}.`);
+  if (!rows.length && !bad.length) bad.push("Add at least one customer first.");
+  return { rows, bad };
+}
+
+function showBatchErrors(messages) {
+  const box = $("#batch-errors");
+  box.replaceChildren(...messages.map((text) => h("li", { text })));
+  box.hidden = !messages.length;
+}
+
+function verifiedText(res) {
+  const held = res.held;
+  if (!held.length) return "Nothing to check";
+  const found = held.filter((rec) => rec.quote && rec.quote_verified).length;
+  return found === held.length ? "All quotes found" : `${found} of ${held.length} quotes found`;
+}
+
+const uniqueSources = (res) => [...new Map(res.held.map((rec) => [rec.source_url || rec.source_title, rec])).values()];
+
+function rowSummary(row) {
+  const res = row.res;
+  if (row.error) return { name: row.name, result: `Could not screen: ${row.error}`, roles: "", verified: "", sources: [] };
+  if (!res) return { name: row.name, result: row.running ? "Screening" : "Waiting", roles: "", verified: "", sources: [] };
+  return { name: nameOf(res), result: res.headline, roles: res.held.map((rec) => rec.text).join("; ") || "None", verified: verifiedText(res), sources: uniqueSources(res) };
+}
+
+function batchRow(row) {
+  const sum = rowSummary(row);
+  const detail = h("tr", { class: "batch-detail", hidden: !row.open }, h("td", { colspan: "6" }, batchDetail(row)));
+  const toggle = h("button", { class: "row-toggle", type: "button", "aria-expanded": String(Boolean(row.open)), text: sum.name });
+  toggle.addEventListener("click", () => {
+    row.open = !row.open;
+    toggle.setAttribute("aria-expanded", String(row.open));
+    detail.hidden = !row.open;
+  });
+  const main = h(
+    "tr",
+    { class: `batch-row${row.error ? " is-error" : ""}` },
+    h("th", { scope: "row", "data-label": "Name matched" }, toggle),
+    h("td", { class: "measured", "data-label": "Date", text: row.asOf }),
+    h("td", { "data-label": "Result", text: sum.result }),
+    h("td", { "data-label": "Roles on that date", text: sum.roles }),
+    h("td", { "data-label": "Verified", text: sum.verified }),
+    h("td", { "data-label": "Source" }, sum.sources.map((rec) => h("p", null, sourceLink(rec))))
+  );
+  return [main, detail];
+}
+
+function batchDetail(row) {
+  const res = row.res;
+  if (row.error) return h("p", { class: "help is-error", text: row.error });
+  if (!res) return h("p", { class: "muted", text: "Not screened yet." });
+  const explain = EXPLAIN[res.status];
+  return h(
+    "div",
+    { class: "batch-detail-body" },
+    matchLine(res),
+    explain ? h("p", { class: "help", text: explain(res) }) : null,
+    res.held.length ? h("ol", { class: "records roles" }, res.held.map((rec) => recordItem(rec, false, "Quote not found"))) : null
+  );
+}
+
+function renderBatch() {
+  $("#batch-body").replaceChildren(...state.batch.rows.flatMap(batchRow));
+}
+
+const csvCell = (value) => {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+
+function batchCsv(rows) {
+  const head = ["Name entered", "Name matched", "Onboarding date", "Result", "Roles on that date", "Role dates", "Verified", "Quotes", "Sources", "Screened at", "Matched from"];
+  const lines = rows.map((row) => {
+    const res = row.res;
+    if (!res) return [row.name, "", row.asOf, `Could not screen: ${row.error || "not run"}`, "", "", "", "", "", "", ""];
+    return [
+      row.name,
+      res.subject ? res.subject.name : "",
+      row.asOf,
+      res.headline,
+      res.held.map((rec) => rec.text).join("; "),
+      res.held.map(rangeText).join("; "),
+      verifiedText(res),
+      res.held.map((rec) => rec.quote || "").join(" | "),
+      uniqueSources(res).map((rec) => rec.source_url || rec.source_title).join(" "),
+      res.screened_at,
+      res.origin === "wikipedia" && res.fetched ? `Wikipedia: ${res.fetched.title}` : "Graph",
+    ];
+  });
+  return [head, ...lines].map((cells) => cells.map(csvCell).join(",")).join("\r\n");
+}
+
+function batchNotes(rows) {
+  return rows.map((row) => (row.res ? caseNote(row.res) : `Dossier screening note\nCustomer: ${row.name}\nOnboarding date: ${row.asOf}\nResult: could not screen. ${row.error || "Not run."}\n${DISCLAIMER}`)).join("\n\n");
+}
+
+async function onBatchSubmit(event) {
+  event.preventDefault();
+  const { rows, bad } = parseBatch($("#batch-text").value);
+  showBatchErrors(bad);
+  if (bad.length) return;
+  const batch = { rows: rows.map((row) => ({ ...row, res: null, error: "", running: false, open: false })) };
+  state.batch = batch;
+  const section = $("#batch-result");
+  const progress = $("#batch-progress");
+  const submit = $("#batch-submit");
+  const buttons = [$("#batch-csv"), $("#batch-notes")];
+  section.hidden = false;
+  section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  submit.disabled = true;
+  submit.setAttribute("aria-busy", "true");
+  buttons.forEach((button) => {
+    button.disabled = true;
+  });
+  renderBatch();
+  for (const [i, row] of batch.rows.entries()) {
+    if (state.batch !== batch) return;
+    row.running = true;
+    progress.textContent = `Screening ${i + 1} of ${batch.rows.length}: ${row.name}`;
+    renderBatch();
+    try {
+      row.res = await screenCall(row.name, row.asOf, (seconds) => {
+        progress.textContent = `Screening ${i + 1} of ${batch.rows.length}: waiting ${seconds} s for the rate limit`;
+      });
+    } catch (err) {
+      row.error = err.message;
+    }
+    row.running = false;
+    renderBatch();
+  }
+  const failed = batch.rows.filter((row) => row.error).length;
+  progress.textContent = `Screened ${batch.rows.length} of ${batch.rows.length}${failed ? `. ${failed} could not be screened` : ""}`;
+  submit.disabled = false;
+  submit.setAttribute("aria-busy", "false");
+  buttons.forEach((button) => {
+    button.disabled = false;
+  });
+}
+
+function exampleChip(ex) {
+  const button = h("button", { class: "eg-btn", type: "button" }, h("span", { text: ex.name }), h("span", { class: "measured", text: ex.as_of }));
+  button.addEventListener("click", () => {
+    $("#screen-name").value = ex.name;
+    $("#screen-date").value = ex.as_of;
+    showScreenError("");
+    $("#screen-form").requestSubmit();
+  });
+  return h("li", null, button);
+}
+
+async function loadScreenExamples() {
+  try {
+    state.examples = await api("/api/screen/examples");
+  } catch {
+    state.examples = [];
+  }
+  const has = state.examples.length > 0;
+  $("#screen-examples").hidden = !has;
+  if (!has) return;
+  $("#screen-examples-list").replaceChildren(...state.examples.map(exampleChip));
+  const area = $("#batch-text");
+  if (!area.value.trim()) area.value = state.examples.slice(0, 5).map((ex) => `${ex.name}, ${ex.as_of}`).join("\n");
+}
+
+function bindScreen() {
+  $("#screen-date").value = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('input[name="mode"]').forEach((input) => input.addEventListener("change", () => setMode(input.value)));
+  document.querySelectorAll("a[data-mode]").forEach((link) => link.addEventListener("click", () => setMode(link.dataset.mode)));
+  $("#screen-form").addEventListener("submit", onScreenSubmit);
+  $("#screen-name").addEventListener("input", () => showScreenError(""));
+  $("#batch-form").addEventListener("submit", onBatchSubmit);
+  $("#batch-text").addEventListener("input", () => showBatchErrors([]));
+  $("#batch-csv").addEventListener("click", () => saveFile("dossier-screening.csv", batchCsv(state.batch.rows), "text/csv"));
+  $("#batch-notes").addEventListener("click", (event) => copyText(event.currentTarget, batchNotes(state.batch.rows), "dossier-case-notes.txt", "Copy case notes"));
+  loadScreenExamples();
 }
 
 function pctText(value) {
@@ -1046,6 +1418,7 @@ $("#ask").addEventListener("submit", onSubmit);
 $("#question").addEventListener("input", () => $("#kind-hint").classList.remove("is-error"));
 $("#copy-case").addEventListener("click", copyCase);
 bindCardDate();
+bindScreen();
 bindCopy();
 bindSource();
 setKind("role");

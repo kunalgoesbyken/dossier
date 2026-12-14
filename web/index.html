@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dossier: KYC screening with receipts</title>
-<meta name="description" content="Ask about a person or a company. Every answer shows the graph path, the dates and the exact source sentence, and can be asked as of any date.">
+<meta name="description" content="Screen a customer for public office. Enter a name and onboarding date and get the roles held that day, the exact source sentence and a case note.">
 <meta property="og:title" content="Dossier: KYC screening with receipts">
-<meta property="og:description" content="Role checks and adverse media answers that show the path, the dates and the source sentence.">
+<meta property="og:description" content="Role screening for KYC teams: the roles held on the onboarding date, with the source sentence.">
 <meta name="theme-color" content="#1a1d21">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8b84a'/%3E%3Cpath d='M10 8h7a8 8 0 0 1 0 16h-7z' fill='none' stroke='%23231a05' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,7 @@
     <a class="brand" href="#top">Dossier</a>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#ask">Screen</a></li>
+        <li><a href="#screen" data-mode="screen">Screen</a></li>
         <li><a href="#workflow">How teams use it</a></li>
         <li><a href="#source">Monitor</a></li>
         <li><a href="#proof">Results</a></li>
@@ -31,13 +31,54 @@
   </div>
 </header>
 
-<main id="top">
-<section class="hero">
+<main id="top" data-mode="screen">
+<section class="hero" id="screen">
   <div class="container">
-    <h1>Was this person in office that day?</h1>
-    <p class="lead">PEP checks for KYC teams, with the dated sentence auditors ask for.</p>
+    <h1>Screen a customer for public office</h1>
+    <p class="lead">Enter a name and onboarding date. Get the roles held, with sources.</p>
 
-    <form class="ask" id="ask" novalidate>
+    <fieldset class="seg seg--3 modes" id="modes">
+      <legend class="visually-hidden">What do you want to do</legend>
+      <input type="radio" name="mode" id="mode-screen" value="screen" checked>
+      <label for="mode-screen">Screen a customer</label>
+      <input type="radio" name="mode" id="mode-batch" value="batch">
+      <label for="mode-batch">Screen a list</label>
+      <input type="radio" name="mode" id="mode-ask" value="ask">
+      <label for="mode-ask">Ask a question</label>
+    </fieldset>
+
+    <form class="ask" id="screen-form" data-panel="screen" novalidate>
+      <div class="screen-row">
+        <div class="ask-row screen-name">
+          <label class="label" for="screen-name">Customer name</label>
+          <input class="field" type="text" id="screen-name" name="name" maxlength="200" autocomplete="off" placeholder="Jane Roe" required>
+        </div>
+        <div class="ask-row">
+          <label class="label" for="screen-date">Onboarding date</label>
+          <input class="field" type="date" id="screen-date" name="as_of" required>
+        </div>
+        <button class="btn btn--primary" type="submit" id="screen-submit">Screen</button>
+      </div>
+      <p class="help is-error" id="screen-error" role="alert" hidden></p>
+      <div class="eg" id="screen-examples" hidden>
+        <p class="label">Try one</p>
+        <ul id="screen-examples-list"></ul>
+      </div>
+    </form>
+
+    <form class="ask" id="batch-form" data-panel="batch" novalidate hidden>
+      <div class="ask-row">
+        <label class="label" for="batch-text">One customer per line: name, then onboarding date as YYYY-MM-DD</label>
+        <textarea class="field" id="batch-text" name="rows" rows="6" spellcheck="false" aria-describedby="batch-errors" placeholder="Jane Roe, 2020-03-01"></textarea>
+      </div>
+      <ul class="help is-error batch-errors" id="batch-errors" role="alert" hidden></ul>
+      <div class="batch-actions">
+        <button class="btn btn--primary" type="submit" id="batch-submit">Screen the list</button>
+        <p class="help">Up to 25 rows, screened one at a time.</p>
+      </div>
+    </form>
+
+    <form class="ask" id="ask" data-panel="ask" novalidate hidden>
       <fieldset class="seg" id="kind">
         <legend class="visually-hidden">What do you want to check</legend>
         <input type="radio" name="kind" id="kind-role" value="role" checked>
@@ -61,14 +102,48 @@
       </details>
     </form>
 
-    <div class="tries">
+    <div class="tries" data-panel="ask" hidden>
       <p class="label">Real test questions where hybrid search failed:</p>
       <ul id="tries"></ul>
     </div>
   </div>
 </section>
 
-<section class="result container" id="result" aria-live="polite" hidden>
+<section class="result container" id="screen-result" data-for="screen" aria-live="polite" hidden>
+  <article class="panel card" id="screen-card" aria-busy="false"></article>
+</section>
+
+<section class="result container" id="batch-result" data-for="batch" aria-live="polite" hidden>
+  <article class="panel card">
+    <header class="card-head">
+      <div class="card-title-box">
+        <h2 class="card-title" id="batch-title">Screened list</h2>
+        <p class="asked" id="batch-progress" role="status"></p>
+      </div>
+      <div class="batch-buttons">
+        <button class="btn btn--small" type="button" id="batch-csv" disabled>Download CSV</button>
+        <button class="btn btn--small" type="button" id="batch-notes" disabled>Copy case notes</button>
+      </div>
+    </header>
+    <div class="batch-wrap">
+      <table class="batch-table">
+        <thead>
+          <tr>
+            <th scope="col">Name matched</th>
+            <th scope="col">Date</th>
+            <th scope="col">Result</th>
+            <th scope="col">Roles on that date</th>
+            <th scope="col">Verified</th>
+            <th scope="col">Source</th>
+          </tr>
+        </thead>
+        <tbody id="batch-body"></tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<section class="result container" id="result" data-for="ask" aria-live="polite" hidden>
   <article class="panel card">
     <header class="card-head">
       <p class="asked" id="asked"></p>
@@ -127,10 +202,10 @@
       <p class="lead">Banks and fintechs must know if a customer holds or held public office, and prove what they knew on the day.</p>
     </div>
     <ol class="steps">
-      <li><h3>Onboard</h3><p>Check the role a new customer or director held on the onboarding date.</p><a href="#ask">Run a check</a></li>
+      <li><h3>Onboard</h3><p>Screen a new customer or director. See the roles they held on the onboarding date, with sources.</p><a href="#screen" data-mode="screen">Screen a customer</a></li>
       <li><h3>Monitor</h3><p>A filing or article arrives. Add it, and its dated roles join the graph.</p><a href="#source">Add a document</a></li>
-      <li><h3>Review</h3><p>At the periodic review, see only what the graph learned since the last check.</p><a href="#source">See what changed</a></li>
-      <li><h3>Audit</h3><p>Copy a case note with the answer, the quote, the source and when it was checked.</p><a href="#ask">Try it on an answer</a></li>
+      <li><h3>Review</h3><p>At the periodic review, see only what the graph learned since the last screen.</p><a href="#source">See what changed</a></li>
+      <li><h3>Audit</h3><p>Copy a case note with the roles, the quotes, the sources and when the screen ran.</p><a href="#screen" data-mode="screen">Screen and copy a note</a></li>
     </ol>
   </div>
 </section>
@@ -238,6 +313,7 @@
         <div><button class="btn btn--small" type="button" id="copy-mcp">Copy the address</button></div>
       </div>
       <ul class="tools">
+        <li><code>screen_person(name, date)</code><span>Screen a customer: the roles held on a date, with quotes and sources.</span></li>
         <li><code>check_role(name, date)</code><span>The role held on a date, with its sources.</span></li>
         <li><code>ask_media(question, as_of)</code><span>A news question that needs several articles.</span></li>
         <li><code>entity_timeline(name, as_of)</code><span>Every dated record for one name.</span></li>

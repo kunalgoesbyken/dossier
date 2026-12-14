@@ -1,16 +1,16 @@
-A: n=3078 EM=0.358 [0.341,0.375] F1=0.416 abstain=0.50 ctx=992 gold_in_ctx=0.74 p50=0.49s $/q=0.00171
-B: n=3078 EM=0.391 [0.374,0.409] F1=0.456 abstain=0.41 ctx=994 gold_in_ctx=0.82 p50=0.91s $/q=0.00172
+A: n=3078 EM=0.358 [0.340,0.375] F1=0.416 abstain=0.50 ctx=992 gold_in_ctx=0.74 p50=0.51s $/q=0.00171
+B: n=3078 EM=0.391 [0.374,0.409] F1=0.457 abstain=0.41 ctx=994 gold_in_ctx=0.82 p50=1.42s $/q=0.00172
 C: n=3078 EM=0.394 [0.376,0.411] F1=0.462 abstain=0.41 ctx=2288 gold_in_ctx=0.85 p50=0.42s $/q=0.00377
-D: n=3078 EM=0.471 [0.454,0.489] F1=0.560 abstain=0.20 ctx=195 gold_in_ctx=0.70 p50=1.05s $/q=0.00170
-Dx: n=3078 EM=0.472 [0.454,0.489] F1=0.558 abstain=0.24 ctx=975 gold_in_ctx=0.82 p50=1.33s $/q=0.00293
-E: n=3078 EM=0.393 [0.376,0.410] F1=0.458 abstain=0.42 ctx=964 gold_in_ctx=0.79 p50=1.27s $/q=0.00292
-D vs A: only D right 676, only A right 327, McNemar p=0.0000
-D vs B: only D right 568, only B right 321, McNemar p=0.0000
-D vs C: only D right 557, only C right 319, McNemar p=0.0000
-D vs Dx: only D right 194, only Dx right 196, McNemar p=0.9596
-D vs E: only D right 571, only E right 330, McNemar p=0.0000
-Dx vs A: only Dx right 623, only A right 272, McNemar p=0.0000
-Dx vs B: only Dx right 497, only B right 248, McNemar p=0.0000
-Dx vs C: only Dx right 501, only C right 261, McNemar p=0.0000
-Dx vs D: only Dx right 196, only D right 194, McNemar p=0.9596
-Dx vs E: only Dx right 490, only E right 247, McNemar p=0.0000
+D: n=3078 EM=0.473 [0.455,0.491] F1=0.561 abstain=0.20 ctx=195 gold_in_ctx=0.70 p50=1.07s $/q=0.00170
+Dx: n=3078 EM=0.473 [0.455,0.490] F1=0.559 abstain=0.23 ctx=978 gold_in_ctx=0.82 p50=1.53s $/q=0.00293
+E: n=3078 EM=0.393 [0.376,0.411] F1=0.458 abstain=0.42 ctx=966 gold_in_ctx=0.79 p50=1.43s $/q=0.00293
+D vs A: only D right 680, only A right 326, McNemar p=0.0000
+D vs B: only D right 571, only B right 321, McNemar p=0.0000
+D vs C: only D right 560, only C right 318, McNemar p=0.0000
+D vs Dx: only D right 195, only Dx right 196, McNemar p=1.0000
+D vs E: only D right 575, only E right 331, McNemar p=0.0000
+Dx vs A: only Dx right 626, only A right 271, McNemar p=0.0000
+Dx vs B: only Dx right 499, only B right 248, McNemar p=0.0000
+Dx vs C: only Dx right 503, only C right 260, McNemar p=0.0000
+Dx vs D: only Dx right 196, only D right 195, McNemar p=1.0000
+Dx vs E: only Dx right 493, only E right 248, McNemar p=0.0000

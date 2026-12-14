@@ -6,15 +6,17 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, InputError, check_date, check_since, check_text, find_entity, need_date
+from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, BusyError, InputError, check_date, check_since, check_text, find_entity, need_date
 
 log = logging.getLogger("dossier")
 
 INSTRUCTIONS = (
-    "Dossier answers know-your-customer questions with receipts. Every answer comes with the graph path, "
-    "the dates and the exact source sentence, and each record says whether that sentence was found word for word "
+    "Dossier answers know-your-customer questions with receipts. "
+    "To screen a customer, call screen_person with the name and the onboarding date: it returns the roles that person held on that date. "
+    "If the name is not in the graph yet, Dossier reads the person's Wikipedia page, adds the dated roles to the graph, and then answers. "
+    "Every answer comes with the dates and the exact source sentence, and each record says whether that sentence was found word for word "
     "in its source (quote_verified). When it cannot answer it says so and gives the reason. "
-    "Dates are ISO (YYYY-MM-DD). All tools are read-only."
+    "Dates are ISO (YYYY-MM-DD)."
 )
 FAILED = "The answer service failed. Try again."
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
@@ -34,6 +36,8 @@ async def guarded(fn, *args):
         raise ToolError(str(exc))
     except LookupError:
         raise ToolError("No record for that name.")
+    except BusyError as exc:
+        raise ToolError(str(exc))
     except Exception:
         log.exception("mcp tool failed")
         raise ToolError(FAILED)
@@ -73,6 +77,11 @@ def build_mcp(core):
         json_response=True,
         transport_security=security_settings(),
     )
+
+    @mcp.tool()
+    async def screen_person(name: str, date: str) -> dict:
+        """Screen a customer: which roles did this person hold on a date (their onboarding date)? Returns status (held, none_on_date, no_dated_roles or not_found), the roles held on that date and the rest of their dated history, each with the exact source sentence and quote_verified. If the person is not in the graph yet, their Wikipedia page is read and added first (origin says which)."""
+        return await guarded(core.screen, name, date)
 
     @mcp.tool()
     async def check_role(name: str, date: str) -> dict:

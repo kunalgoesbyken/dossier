@@ -11,28 +11,18 @@
  },
  "graph": {
   "store": "hydradb",
-  "t_extract": 323.8,
-  "t_ingest": 196.8,
+  "t_extract": 38.1,
+  "t_ingest": 298.9,
   "ingest": {
-   "pages": 748,
-   "failed": [
-    [
-     "Atl\u00e9tico_Madrid",
-     "JSONDecodeError: Expecting ',' delimiter: line 1 column 18902 (char 18901)"
-    ]
-   ],
-   "facts": 23445,
-   "quote_missing": 811,
+   "pages": 749,
+   "failed": [],
+   "facts": 23576,
+   "quote_missing": 814,
    "bad_dates": 61
   },
-  "extract_in": 9275733,
-  "extract_out": 2355120,
-  "extract_cost": 21.051333,
-  "extract_failures": [
-   [
-    "Atl\u00e9tico_Madrid",
-    "JSONDecodeError: Expecting ',' delimiter: line 1 column 18902 (char 18901)"
-   ]
-  ]
+  "extract_in": 9317151,
+  "extract_out": 2367631,
+  "extract_cost": 21.155306000000003,
+  "extract_failures": []
  }
 }
