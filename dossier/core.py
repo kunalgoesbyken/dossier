@@ -95,7 +95,7 @@ def _rec(ok, t, fallback=""):
     page = t["props"].get("page") or fallback
     r = tq.record(t, page)
     r["quote_verified"] = ok(t["props"], page)
-    if page in _live_pages: r.update(source_url=None, source_title=_live_pages[page], user_submitted=True)
+    if page.startswith("live-"): r.update(source_url=None, source_title=_live_pages.get(page) or tq.title_of(page.split("-", 2)[-1]), user_submitted=True)
     return r
 
 def _in_body(body, quote): return bool(quote) and tq.ws(quote) in tq.ws(body)
