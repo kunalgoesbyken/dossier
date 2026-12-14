@@ -99,6 +99,11 @@ class CaseBody(BaseModel):
     kind: Any = None
 
 
+class CaseAskBody(BaseModel):
+    question: str = Field(min_length=MIN_QUESTION, max_length=MAX_QUESTION)
+    as_of: str | None = None
+
+
 class CaseTextBody(CaseBody):
     text: Any = None
 
@@ -285,8 +290,18 @@ def api_case_provider(body: CaseProviderBody):
 
 
 @app.get("/api/case/{case_id}")
-def api_case(case_id: str, as_of: str | None = None):
-    return run_case(case.view, case_id, as_of)
+def api_case(case_id: str, as_of: str | None = None, known_at: str | None = Query(None, max_length=MAX_SINCE)):
+    return run_case(case.view, case_id, as_of, known_at)
+
+
+@app.get("/api/case/{case_id}/changes")
+def api_case_changes(case_id: str, since: str | None = Query(None, max_length=MAX_SINCE)):
+    return run_case(case.changes, case_id, since)
+
+
+@app.post("/api/case/{case_id}/ask")
+def api_case_ask(case_id: str, body: CaseAskBody):
+    return run_case(case.ask, case_id, body.question, body.as_of)
 
 
 @app.delete("/api/case/{case_id}")

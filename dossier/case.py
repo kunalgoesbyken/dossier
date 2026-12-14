@@ -16,7 +16,7 @@ from selfgraph.ids import entity_id
 
 from bench.timeqa import run as tq
 from dossier import core, providers
-from dossier.checks import MAX_NAME, MAX_SOURCE, BusyError, ConfigError, InputError, check_date, check_text, name_words
+from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MIN_QUESTION, BusyError, ConfigError, InputError, check_date, check_since, check_text, name_words
 
 log = logging.getLogger("dossier")
 
@@ -42,6 +42,11 @@ PUBLIC_SYSTEM = (
     "You get a numbered list of roles, each with the sentence it came from. Use only what the list says. "
     "Do not guess that a company is state-owned unless the list says so. A private-sector role is not a public function. "
     "Reply with only a JSON list of the numbers of the roles that may be a public function, like [0, 3], or [] when none."
+)
+CASE_ANSWER = (
+    "You help an analyst read a customer file. Answer the question using only the numbered facts from the customer's documents. "
+    "Reply in one or two short plain sentences, naming roles, organisations and dates as the facts give them, and cite the fact numbers like [2]. "
+    "Call the customer by name. If the facts do not answer the question, reply exactly: unanswerable"
 )
 LOOKBACK_NOTE = "12 months is the minimum look-back in EU and UK rules; FATF says it is risk-based. For analyst review."
 
@@ -160,6 +165,7 @@ def ingest(case_id, subject, label, kind, text, origin, truncated=False):
             "cached": added["cached"],
             "cost_usd": added["cost_usd"],
             "read_ms": round((time.time() - began) * 1000),
+            "known_at": known_now(),
         }
         case["subject_type"] = case["subject_type"] or added["subject_type"]
         case["next"] += 1
@@ -219,9 +225,28 @@ def delete_case(case_id):
     return {"deleted": True}
 
 
-def view(case_id, as_of=None):
+def view(case_id, as_of=None, known_at=None):
     started = time.time()
-    return build_view(find_case(case_id), started, [], check_date(as_of), None)
+    case = find_case(case_id)
+    return build_view(case, started, [], check_date(as_of), None, check_known(case, known_at))
+
+
+def known_now():
+    return dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def moment(value):
+    found = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return found if found.tzinfo else found.replace(tzinfo=dt.timezone.utc)
+
+
+def check_known(case, value):
+    if value is None or value == "":
+        return None
+    text = check_since(value)
+    if moment(text) < moment(case["created_at"]):
+        raise InputError("known_at is before this file was opened")
+    return text
 
 
 def sample():
@@ -312,11 +337,37 @@ def timeline_key(entry):
     return (start is None, start or dt.date.min, entry["object"].casefold(), entry["entry_id"])
 
 
-async def read_tenures(graph, case):
+async def case_subject(graph, case):
     if case["subject_type"] is None:
+        return None
+    return await graph.entities.get(entity_id(case["subject_type"], case["scoped"]))
+
+
+async def tenures_known(graph, subject, known_at):
+    around = await graph.neighbors(subject.id, depth=2, direction="out", limit=2000, known_at=known_at)
+    found = {n.entity.id: n.entity for n in around.neighbors}
+    roles = {r.to_entity: r for r in around.relations if r.type == "SUBJECT" and r.from_entity == subject.id}
+    objects = {r.from_entity: r.to_entity for r in around.relations if r.type == "OBJECT"}
+    out = []
+    for tenure_id, rel in roles.items():
+        tenure = found.get(tenure_id)
+        if tenure is None:
+            continue
+        obj = found.get(objects.get(tenure_id))
+        out.append({"id": tenure_id, "rel": rel.id, "props": tenure.properties, "object": obj.name if obj else "?", "object_id": objects.get(tenure_id), "object_type": obj.type if obj else "Thing"})
+    return out
+
+
+async def read_tenures(graph, case, known_at=None):
+    subject = await case_subject(graph, case)
+    if subject is None:
         return []
-    subject = await graph.entities.get(entity_id(case["subject_type"], case["scoped"]))
-    return await tq.tenures_of(graph, subject) if subject is not None else []
+    return await tenures_known(graph, subject, known_at) if known_at else await tq.tenures_of(graph, subject)
+
+
+async def read_diff(graph, case, since):
+    subject = await case_subject(graph, case)
+    return None if subject is None else (subject, await graph.diff(since, entity=str(subject.id)))
 
 
 def subject_of(entry):
@@ -488,10 +539,55 @@ def coverage_block(case, public_failed):
     return {"documents": len(docs), "wikipedia": "added" if wiki else "not added", "lines": lines, "limits": " ".join(limits)}
 
 
-def build_view(case, started, usages, as_of, cached):
+def history_of(case):
+    return [{"doc_id": d["doc_id"], "label": d["label"], "kind": d["kind"], "known_at": d["known_at"]} for d in case["documents"]]
+
+
+def change_row(kind, relation, entries):
+    entry = entries.get(str(relation.to_entity))
+    if entry is None:
+        return None
+    return {"change": kind, "at": relation.created_at.isoformat(), **{k: entry[k] for k in ("entry_id", "relation", "object", "organisation", "start", "end", "end_state", "quote", "doc_id", "doc_label")}}
+
+
+def changes(case_id, since=None):
+    started = time.time()
+    case = find_case(check_case_id(case_id))
+    since = check_since(since) if since not in (None, "") else case["created_at"]
+    S = core.state()
+    graph = S["cases"]
+    found = core.run_async(read_diff(graph, case, since))
+    history = history_of(case)
+    for step in history:
+        step["changes"] = {"added": [], "revised": [], "retired": []}
+    if found is None:
+        return core.reply(started, [], case_id=case["id"], since=since, until=known_now(), changes=[], history=history)
+    subject, diff = found
+    verified = core.quote_checker(S["src"].pages)
+    entries = {e["entry_id"]: e for e in merge_organisations(list(filter(None, (make_entry(t, case, verified) for t in core.run_async(tq.tenures_of(graph, subject))))))}
+    rows = []
+    for kind, relations in (("added", diff.relations_added), ("revised", diff.relations_revised), ("retired", diff.relations_retired)):
+        for relation in relations:
+            if relation.type == "SUBJECT" and relation.from_entity == subject.id:
+                row = change_row(kind, relation, entries)
+                if row:
+                    rows.append(row)
+    rows.sort(key=lambda r: r["at"])
+    windows = list(zip([case["created_at"]] + [h["known_at"] for h in history], history))
+    for low, step in windows:
+        lo, hi = moment(low), moment(step["known_at"])
+        for row in rows:
+            if lo < moment(row["at"]) <= hi:
+                step["changes"][row["change"]].append(row)
+    return core.reply(started, [], case_id=case["id"], since=since, until=diff.until.isoformat(), changes=rows, history=history)
+
+
+def build_view(case, started, usages, as_of, cached, known_at=None):
+    if known_at:
+        case = dict(case, documents=[d for d in case["documents"] if moment(d["known_at"]) <= moment(known_at)])
     S = core.state()
     verified = core.quote_checker(S["src"].pages)
-    tenures = core.run_async(read_tenures(S["cases"], case))
+    tenures = core.run_async(read_tenures(S["cases"], case, known_at))
     entries = sorted(merge_organisations(list(filter(None, (make_entry(t, case, verified) for t in tenures)))), key=timeline_key)
     public, failed = public_roles(case, entries, usages)
     spent = [{"inp": case["spent"]["inp"], "out": case["spent"]["out"]}]
@@ -511,4 +607,49 @@ def build_view(case, started, usages, as_of, cached):
         totals=dict(documents=len(docs), tokens_in=spent[0]["inp"], tokens_out=spent[0]["out"], cost_usd=core.spend(spent)["cost_usd"], seconds=round(sum(d["read_ms"] for d in docs) / 1000, 1)),
         cached=cached,
         screened_at=core.utc_now(),
+        history=history_of(case) if not known_at else history_of(find_case(case["id"])),
+        known_at=known_at,
     )
+
+
+async def every_record(graph, case, subject):
+    tenures = await tq.tenures_of(graph, subject)
+    if not tenures:
+        return subject, [], "no_records"
+    lines = [f"Facts about {case['subject']} from the customer's documents (relation: object | period | evidence):"]
+    lines += [tq.fmt(i + 1, t) for i, t in enumerate(tenures)]
+    return subject, tenures, "all_records", tq.clip_tokens("\n".join(lines), tq.CAP)
+
+
+def ask(case_id, question, as_of=None):
+    started = time.time()
+    case = find_case(check_case_id(case_id))
+    question = check_text(question, MAX_QUESTION, "question", MIN_QUESTION)
+    as_of = check_date(as_of)
+    S = core.state()
+    graph = S["cases"]
+    subject = core.run_async(case_subject(graph, case))
+    if subject is None:
+        return core.reply(started, [], case_id=case["id"], answer="This file has no documents yet.", abstained=True, cannot_answer=True, missing_terms=[], answerability=None, records=[], why="empty_file")
+    report = core.run_async(graph.check_answerable(question))
+    answerability = {"verdict": report.verdict, "missing": report.missing}
+    missing = list(report.missing)
+    if report.verdict == "not_answerable":
+        return core.reply(started, [], case_id=case["id"], answer="Nothing in this file covers that question.", abstained=True, cannot_answer=True, missing_terms=missing, answerability=answerability, records=[], why="not_answerable")
+    parsed, parse_usage = core.parse_question(tq.PARSE, tq.parse_json, question)
+    parsed["entity"] = case["scoped"]
+    if as_of:
+        parsed.update({"mode": "point", "from": as_of, "to": None})
+    found = core.run_async(tq.graph_context(graph, parsed, question, None, "F")) if tq.span(parsed.get("from")) else core.run_async(every_record(graph, case, subject))
+    if len(found) < 4:
+        return core.reply(started, [parse_usage], case_id=case["id"], answer=core.ROLE_GAPS.get(found[2], core.ROLE_NO_RECORD), abstained=True, cannot_answer=False, missing_terms=missing, answerability=answerability, records=[], why=found[2], parse=parsed)
+    _, tenures, why, context = found
+    asked = core.as_of_question(case["subject"], parsed.get("relation"), as_of) if as_of else question
+    answer, answer_usage = core.gemini(CASE_ANSWER, tq.answer_user(context, asked), 200)
+    abstained = tq.is_abstain(answer)
+    verified = core.quote_checker(S["src"].pages)
+    records = [dict(e, n=i + 1) for i, e in ((i, make_entry(t, case, verified)) for i, t in enumerate(tenures)) if e]
+    usage = [parse_usage, answer_usage]
+    case["spent"]["inp"] += sum(u["inp"] for u in usage)
+    case["spent"]["out"] += sum(u["out"] for u in usage)
+    return core.reply(started, usage, case_id=case["id"], answer=core.ROLE_UNSETTLED if abstained else answer, abstained=abstained, cannot_answer=False, missing_terms=missing, answerability=answerability, records=records, why=why, parse=parsed)

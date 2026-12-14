@@ -12,11 +12,12 @@ from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, BusyError, Inpu
 log = logging.getLogger("dossier")
 
 INSTRUCTIONS = (
-    "Dossier answers know-your-customer questions with receipts. "
-    "To screen a customer, call screen_person with the name and the onboarding date: it returns the roles that person held on that date. "
+    "Dossier answers know-your-customer questions and shows the source sentence for every answer, for analyst review. "
+    "To check a customer, call screen_person with the name and the onboarding date: it returns the roles that person held on that date. "
     "If the name is not in the graph yet, Dossier reads the person's Wikipedia page, adds the dated roles to the graph, and then answers. "
     "Every answer comes with the dates and the exact source sentence, and each record says whether that sentence was found word for word "
     "in its source (quote_verified). When it cannot answer it says so and gives the reason. "
+    "For a customer file built from the customer's own documents, use case_timeline, case_changes and case_ask. "
     "Dates are ISO (YYYY-MM-DD)."
 )
 FAILED = "The answer service failed. Try again."
@@ -64,9 +65,9 @@ def timeline(core, name, as_of):
         return find_entity(core, name, "media", day)
 
 
-def case_view(case_id, as_of):
+def on_case(fn, case_id, *args):
     try:
-        return case.view(case_id, as_of)
+        return fn(case_id, *args)
     except LookupError:
         raise InputError("No case found with that id.")
 
@@ -112,8 +113,18 @@ def build_mcp(core):
         return await guarded(changes_since, core, name, since)
 
     @mcp.tool()
-    async def case_timeline(case_id: str, as_of: str | None = None) -> dict:
-        """Read a customer file built from the customer's own documents: the dated timeline of roles with the exact source sentence and quote_verified, places where documents disagree on a date, roles that may be a public office (model-judged, for analyst review) and what the documents say was held on as_of. It reads only the documents added to that file and checks no sanctions list, PEP list or adverse media. Read-only."""
-        return await guarded(case_view, case_id, as_of)
+    async def case_timeline(case_id: str, as_of: str | None = None, known_at: str | None = None) -> dict:
+        """Read a customer file built from the customer's own documents: the dated timeline of roles with the exact source sentence and quote_verified, places where documents disagree on a date, roles that may be a public office (model-judged, for analyst review) and what the documents say was held on as_of. Set known_at (a UTC timestamp from history) to read the file as it stood at that time, before later documents arrived. It reads only the documents added to that file and checks no sanctions list, PEP list or adverse media. Read-only."""
+        return await guarded(on_case, case.view, case_id, as_of, known_at)
+
+    @mcp.tool()
+    async def case_changes(case_id: str, since: str | None = None) -> dict:
+        """List what each document changed in a customer file since a date or UTC timestamp (default: since the file was opened): the roles each document added, revised or retired, with the source sentence and the time the graph recorded it. Use it for periodic review. Read-only."""
+        return await guarded(on_case, case.changes, case_id, since)
+
+    @mcp.tool()
+    async def case_ask(case_id: str, question: str, as_of: str | None = None) -> dict:
+        """Ask a question about one customer file. First checks without a model whether the file covers the question's terms; if nothing in the file does, it says so and calls no model. Otherwise answers from the file's dated records only, with the records used. For analyst review."""
+        return await guarded(on_case, case.ask, case_id, question, as_of)
 
     return mcp

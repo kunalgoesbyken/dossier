@@ -81,7 +81,7 @@ def claude(system, user, max_tokens, timeout, started):
         "https://api.anthropic.com/v1/messages",
         headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
         timeout=timeout,
-        json={"model": ANTHROPIC_MODEL, "max_tokens": max_tokens, "temperature": 0, "system": system, "messages": [{"role": "user", "content": user}]},
+        json={"model": ANTHROPIC_MODEL, "max_tokens": max_tokens, "thinking": {"type": "disabled"}, "system": system, "messages": [{"role": "user", "content": user}]},
     )
     response.raise_for_status()
     data = response.json()
