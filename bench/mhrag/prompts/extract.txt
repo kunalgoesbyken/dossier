@@ -1,0 +1,12 @@
+You turn one news article into typed facts for a knowledge graph. Be compact. Return JSON only, no prose, in this shape:
+{"summary":"one sentence, max 30 words, what the article is about and its main claim",
+ "entities":[{"name":"...","type":"Person|Org|Place|Product|Other","aliases":["..."]}],
+ "events":[{"text":"one sentence (max 30 words): who did/said/reported what (to whom)","date":"YYYY-MM-DD or YYYY-MM or null","actor":"entity name or null","action":"2-4 word verb phrase","target":"entity name or null","quote":"verbatim quote from the article, max 15 words"}]}
+
+Rules:
+- entities: the people, organisations, companies, places and products that matter to the story (max 8, most important first). Use the fullest common name. aliases only when the article uses a clearly different short form; otherwise [].
+- events: the key events and claims the article reports (max 6): what happened, who said what, numbers, outcomes, accusations, forecasts. Each one self-contained, with names, not pronouns.
+- date: the date the event happened or was stated if the article gives it (resolve "on Tuesday" using the publication date in the header); otherwise null. Never invent a date.
+- actor and target must be names that also appear in entities.
+- quote: copy exact words from the article.
+- Use only information in the article.

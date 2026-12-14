@@ -242,8 +242,7 @@ def temporal(ts, q):
         slo, shi, elo, ehi, open_end = bounds(t["props"])
         if mode in ("point", "range"):
             if slo is None and ehi is None: continue
-            ok = (slo is None or slo <= qhi) and (open_end or ehi >= qlo)
-            if slo is None: ok = ehi >= qlo and (t["props"].get("ongoing") or True)
+            ok = ehi >= qlo if slo is None else slo <= qhi and (open_end or ehi >= qlo)
             if ok: out.append((t, slo or dt.date.min))
         elif mode == "before":
             if slo is None and ehi is None: out.append((t, dt.date.min)); continue

@@ -1,0 +1,5 @@
+data/
+cache/
+graphs/
+__pycache__/
+.env
