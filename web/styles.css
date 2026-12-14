@@ -229,7 +229,7 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
   .bench td .sub { flex: 1 0 100%; text-align: right; }
   .bench td.num::before { content: attr(data-label); font-family: var(--font-body); color: var(--color-muted); text-align: left; }
   .bench tr.is-ours th, .bench tr.is-ours td { background: none; }
-  .bench tr.is-ours { background: var(--color-paper-3); box-shadow: inset 2px 0 0 var(--color-accent); }
+  .bench tr.is-ours { background: var(--color-paper-3); }
   .bench tr.is-ours th { box-shadow: none; }
   .score { min-width: 0; }
   .nav .container { min-height: 56px; }
