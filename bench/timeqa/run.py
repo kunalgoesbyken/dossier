@@ -265,6 +265,22 @@ def temporal(ts, q):
     out.sort(key=lambda x: x[1], reverse=(mode == "before"))
     return [t for t, _ in out]
 
+def best_match(ts, q):
+    mode = q.get("mode"); a = span(q.get("from")); b = span(q.get("to")) or a
+    if not a: return []
+    qlo, qhi = a[0], b[1]
+    out = []
+    for t in ts:
+        slo, _, _, ehi, _ = bounds(t["props"])
+        if slo is None and ehi is None: continue
+        lo, hi = slo or dt.date.min, ehi or dt.date.max
+        ov = (min(hi, qhi) - max(lo, qlo)).days + 1
+        side = -lo.toordinal() if mode == "before" else lo.toordinal() if mode == "after" else 0
+        if ov > 0: out.append((t, (1, ov / ((qhi - qlo).days + 1), side, ov / ((hi - lo).days + 1))))
+        elif (mode == "before" and lo < qlo) or (mode == "after" and hi > qhi): out.append((t, (0, 0, side, 0)))
+    out.sort(key=lambda x: x[1], reverse=True)
+    return [t for t, _ in out]
+
 def fmt(i, t):
     p = t["props"]
     e_ = "present" if p.get("ongoing") else (p.get("end_text") or "not stated")
@@ -303,11 +319,17 @@ async def graph_context(g, pq, q=None, src=None, mode="D"):
     if mode != "E":
         ts = await tenures_of(g, subj)
         rel = pq.get("relation")
-        cands = temporal([t for t in ts if t["props"].get("relation") == rel], pq); why = "relation_match"
-        if not cands: cands = temporal(ts, pq); why = "any_relation"
+        same = [t for t in ts if t["props"].get("relation") == rel]
+        if mode in ("F", "Fx"):
+            cands = best_match(same or ts, pq); why = "relation_match" if same else "any_relation"
+            if not cands: return subj, [], "no_overlap"
+        else:
+            cands = temporal(same, pq); why = "relation_match"
+            if not cands: cands = temporal(ts, pq); why = "any_relation"
         if not cands and mode == "D": return subj, [], "no_overlap"
         if cands:
-            head = f"Time-bounded facts about {subj.name} from a knowledge graph (relation: object | period | evidence):"
+            order = ", best match for the question date first" if mode in ("F", "Fx") else ""
+            head = f"Time-bounded facts about {subj.name} from a knowledge graph{order} (relation: object | period | evidence):"
             lines, used = [head], ntok(head)
             for t in cands:
                 ln = fmt(len(lines), t); n = ntok(ln) + 1
@@ -316,7 +338,7 @@ async def graph_context(g, pq, q=None, src=None, mode="D"):
             parts.append("\n".join(lines))
         else:
             why = "no_overlap"
-    if mode in ("Dx", "E") and src is not None:
+    if mode in ("Dx", "E", "Fx") and src is not None:
         used = ntok("\n\n".join(parts)) + 20
         ex = src.excerpts(subj.name, q, CAP - used)
         if ex: parts.append(f"Excerpts from the source page of {subj.name}:\n" + "\n---\n".join(ex))
@@ -336,7 +358,7 @@ async def run_graph(rows, pages, glean, graph_name, fresh, modes=("D",)):
     ing.pop("tenure_ids", None)
     t_ing = time.time() - t1
     parsed = pmap(lambda r: llm(PARSE, r["question"], "timeqa_parse", max_tokens=300), rows)
-    src = Pages(pages) if set(modes) & {"Dx", "E"} else None
+    src = Pages(pages) if set(modes) & {"Dx", "E", "Fx"} else None
     arms = {}
     for mode in modes:
         ctxs = []
@@ -348,7 +370,9 @@ async def run_graph(rows, pages, glean, graph_name, fresh, modes=("D",)):
         def ans(x):
             r, (pq, res, tr) = x
             if len(res) < 4: return "unanswerable", dict(inp=0, out=0, lat=0)
-            return answer(res[3], r["question"], mode)
+            txt, u = answer(res[3], r["question"], mode)
+            if mode in ("F", "Fx") and is_abstain(txt) and res[1]: return res[1][0]["object"], dict(u, picked="program")
+            return txt, u
         answers = pmap(ans, list(zip(rows, ctxs)))
         out = []
         for r, (ptxt, pu), (pq, res, tr), (pred, u) in zip(rows, parsed, ctxs, answers):
@@ -361,7 +385,7 @@ async def run_graph(rows, pages, glean, graph_name, fresh, modes=("D",)):
                             path=[dict(subject=dict(id=subj.id, name=subj.name, type=subj.type), tenure=t["id"], relation=t["props"].get("relation"),
                                        object=dict(id=t["object_id"], name=t["object"], type=t["object_type"])) for t in shown] if subj else [],
                             records=[record(t, page) for t in shown],
-                            in_tok=inp, out_tok=outp, lat=round(pu["lat"] + tr + u["lat"], 3), cost=cost(inp, outp), **score(pred, r["targets"])))
+                            picked=u.get("picked", "llm"), in_tok=inp, out_tok=outp, lat=round(pu["lat"] + tr + u["lat"], 3), cost=cost(inp, outp), **score(pred, r["targets"])))
         arms[mode] = out
     ext_in = sum(e["inp"] for e in exts.values()); ext_out = sum(e["out"] for e in exts.values())
     meta = dict(store=spec, t_extract=round(t_ext, 1), t_ingest=round(t_ing, 1), ingest=ing, extract_in=ext_in, extract_out=ext_out,
@@ -377,7 +401,7 @@ def summarize(name, arms_rows):
         lines.append(f'{a}: n={len(rs)} EM={np.mean(em):.3f} [{lo:.3f},{hi:.3f}] F1={np.mean(f):.3f} abstain={np.mean([r["abstain"] for r in rs]):.2f} '
                      f'ctx={np.mean([r["ctx_tokens"] for r in rs]):.0f} gold_in_ctx={np.mean([r["gold_in_ctx"] for r in rs]):.2f} '
                      f'p50={pctl([r["lat"] for r in rs], 50):.2f}s $/q={np.mean([r["cost"] for r in rs]):.5f}')
-    for g_ in ("D", "Dx"):
+    for g_ in ("D", "Dx", "F", "Fx"):
         if g_ not in arms_rows: continue
         for a in arms_rows:
             if a == g_: continue
@@ -391,12 +415,12 @@ def main():
     ap.add_argument("--split", default="dev"); ap.add_argument("--pages", type=int, default=0)
     ap.add_argument("--arms", default="ABCD"); ap.add_argument("--glean", type=int, default=1)
     ap.add_argument("--tag", default=""); ap.add_argument("--reuse-graph", action="store_true")
-    ap.add_argument("--graph-arms", default="D")
+    ap.add_argument("--graph-arms", default="D"); ap.add_argument("--keep", default="")
     a = ap.parse_args()
     rows, pages = load(a.split, a.pages or None, CFG["dev_seed"])
     name = f"timeqa_{a.split}{a.tag}"
     print(name, "questions", len(rows), "pages", len(pages), flush=True)
-    arms_rows = {}
+    arms_rows = {k: load_rows(f"{name}_{k}") for k in a.keep.split(",") if k}
     text_arms = [x for x in a.arms if x in "ABC"]
     if text_arms:
         r_, build_s = run_text_arms(rows, pages, text_arms); arms_rows.update(r_)
@@ -405,7 +429,8 @@ def main():
         modes = [m for m in a.graph_arms.split(",") if m]
         d, gm = asyncio.run(run_graph(rows, pages, bool(a.glean), name, not a.reuse_graph, modes)); arms_rows.update(d); meta["graph"] = gm
         print(json.dumps(gm)[:800])
-    for arm, rs in arms_rows.items(): save_rows(f"{name}_{arm}", rs)
+    for arm, rs in arms_rows.items():
+        if arm not in a.keep.split(","): save_rows(f"{name}_{arm}", rs)
     json.dump(meta, open(os.path.join(RESULTS, name + ".meta.json"), "w"), indent=1)
     summarize(name, arms_rows)
     print("spend so far (in, out, $):", spend())

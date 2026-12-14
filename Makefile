@@ -19,7 +19,7 @@ cache:
 eval: eval-timeqa eval-mhrag report
 
 eval-timeqa:
-	$(PY) -m bench.timeqa.run --split test --arms ABCD --graph-arms D,Dx,E
+	$(PY) -m bench.timeqa.run --split test --arms ABCD --graph-arms D,Dx,E,F,Fx
 
 eval-mhrag:
 	$(PY) -m bench.mhrag.run --set test --arms A,B,B4k,D
