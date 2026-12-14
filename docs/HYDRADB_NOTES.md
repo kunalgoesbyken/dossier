@@ -24,7 +24,6 @@ SelfGraph is pinned at commit `ab2c77b` (version 0.3.1.dev0).
 - The Kuzu comparison needs the `kuzu` extra. Install with `pip install "selfgraph[kuzu] @ git+https://github.com/hydra-db/selfgraph@ab2c77b"`.
   The `neo4j` driver comes in as a core dependency, so HydraDBStore needs no extra.
 - Several fixtures can share one container. The check script gives each fixture its own SelfGraph `namespace` so they do not mix.
-  Search and entity lookups are scoped to the namespace.
 
 ## Results (run 49232131692)
 
@@ -58,6 +57,6 @@ evidence quotes per relation, `neighbors(depth=2, direction="out")` sets, and th
 ## Not tested yet
 
 - Known bug #318: an unclean stop of the container can break local-disk writes. The workflows never stop the node uncleanly. Always let CI tear it down.
-- One insert with more than 1000 entities or relations (SelfGraph splits batches at 1000 and deletes at 1024). The biggest article here had far fewer.
+- One insert with more than 1000 entities or relations (SelfGraph splits batches at 1000 and deletes at 1024). The biggest insert here had about 140 rows (68 facts in one timeqa page, as 2 relations and 2 entities each at most).
 - Variable-length paths without bounds. Only `neighbors(depth=2)` was used.
 - Large graphs. The fixtures are small, so p95 numbers say little about scale.
