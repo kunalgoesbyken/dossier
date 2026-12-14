@@ -168,7 +168,6 @@ input[type="date"].field { font-family: var(--font-outlier); font-size: var(--te
 .bench td { padding: var(--space-md) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; font-variant-numeric: tabular-nums slashed-zero; }
 .bench tr:last-child td { border-bottom: 0; }
 .bench tr.is-ours th, .bench tr.is-ours td { background: var(--color-paper-3); }
-.bench tr.is-ours th { box-shadow: inset 2px 0 0 var(--color-accent); }
 .bench td.num, .bench th.num { text-align: right; }
 .bench td.num { font-family: var(--font-outlier); font-size: var(--text-sm); }
 .bench tr.is-ref th, .bench tr.is-ref td, .bench tr.is-ref .score-text { color: var(--color-muted); }
