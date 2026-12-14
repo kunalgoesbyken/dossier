@@ -44,7 +44,6 @@ RUN sed -i 's/\r$//' scripts/serve.sh && chmod +x scripts/serve.sh && \
 
 ENV DOSSIER_STORE=hydradb \
     HYDRADB_URI=bolt://127.0.0.1:7687 \
-    DOSSIER_TRUST_PROXY=1 \
     PORT=7860
 
 USER 1000:1000
