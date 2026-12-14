@@ -1,0 +1,52 @@
+{
+ "role": [
+  {
+   "question": "Who was Arnulf \u00d8verland 's spouse between Oct 1920 and Jan 1926?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Hildur Arntzen"
+  },
+  {
+   "question": "Who was Arnulf \u00d8verland 's spouse between May 1944 and Jun 1944?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Bartholine Eufemia Leganger"
+  },
+  {
+   "question": "Who was the spouse of Nora Ephron between Jul 1994 and Feb 2008?",
+   "as_of": null,
+   "baseline_answer": "Carl Bernstein",
+   "graph_answer": "Nicholas Pileggi"
+  },
+  {
+   "question": "Which team did the player Ashley Vincent belong to between Jan 2003 and Dec 2003?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Wolverhampton Wanderers"
+  },
+  {
+   "question": "Which team did the player Ashley Vincent belong to between Jul 2014 and Sep 2014?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Shrewsbury Town"
+  },
+  {
+   "question": "Who was the rector of Central European University between Jun 2000 and Apr 2009?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Yehuda Elkana"
+  },
+  {
+   "question": "Which team did the player Evandro Brand\u00e3o belong to between Dec 2011 and Mar 2012?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Videoton"
+  },
+  {
+   "question": "Which team did the player Oumar Niasse belong to between Jun 2012 and Jul 2012?",
+   "as_of": null,
+   "baseline_answer": "unanswerable",
+   "graph_answer": "Brann"
+  }
+ ]
+}

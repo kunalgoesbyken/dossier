@@ -37,9 +37,6 @@
     <div>
       <h1>Was he a PEP that day?</h1>
       <p class="lead">A director quit as minister in 2019. You onboard him in 2020.</p>
-      <div class="hero-actions">
-        <a class="btn" href="#how">See how it works</a>
-      </div>
     </div>
 
     <form class="panel ask" id="ask" novalidate>
@@ -63,11 +60,12 @@
         </div>
         <button class="btn btn--primary" type="submit" id="submit">Run check</button>
       </div>
-      <div class="tries">
-        <p class="label">Try one of these</p>
-        <ul id="tries"></ul>
-      </div>
     </form>
+
+    <div class="tries">
+      <p class="label">Test questions where hybrid search missed. Run one live.</p>
+      <ul id="tries"></ul>
+    </div>
   </div>
 </section>
 
@@ -81,6 +79,10 @@
       <p class="label">Answer</p>
       <p class="answer-value" id="answer-value"></p>
       <p class="answer-why" id="answer-why" hidden></p>
+      <div class="gpath-box" id="gpath-box" hidden>
+        <p class="label" id="gpath-title">How the graph got there</p>
+        <ol class="gpath" id="gpath" aria-labelledby="gpath-title"></ol>
+      </div>
       <div class="looked" id="looked-for" hidden></div>
       <div class="asof-bar">
         <div class="ask-date">
@@ -93,12 +95,8 @@
     </div>
     <div class="seams">
       <section class="block" aria-labelledby="path-title">
-        <h2 class="label" id="path-title">Path</h2>
-        <p class="help">How the answer connects in the graph.</p>
-        <div class="gpath-box" id="gpath-box" hidden>
-          <p class="label" id="gpath-title">Graph path</p>
-          <ol class="gpath" id="gpath" aria-labelledby="gpath-title"></ol>
-        </div>
+        <h2 class="label" id="path-title">Links in the graph</h2>
+        <p class="help">Everything the graph links to this name.</p>
         <div class="chains" id="chains"></div>
       </section>
       <section class="block" aria-labelledby="records-title">
@@ -125,8 +123,8 @@
     <form class="panel seams source-form" id="source-form" novalidate>
       <div class="source-fields">
         <div class="ask-row">
-          <label class="label" for="source-title">Title</label>
-          <input class="field" type="text" id="source-title" name="title" autocomplete="off" required>
+          <label class="label" for="source-title">Who is the page about</label>
+          <input class="field" type="text" id="source-title" name="title" autocomplete="off" placeholder="John Bruton" required>
         </div>
         <div class="ask-row">
           <label class="label" for="source-text">Text</label>
@@ -136,6 +134,7 @@
         <p class="help is-error" id="source-error" role="alert" hidden></p>
         <div class="source-actions">
           <button class="btn btn--primary" type="submit" id="source-submit">Add to the graph</button>
+          <button class="btn" type="button" id="source-sample">Use a sample page</button>
           <p class="help">Live additions reset when the demo restarts.</p>
         </div>
       </div>
@@ -264,6 +263,7 @@
         <li><code>check_role(name, date)</code><span>The role held on a date, with its sources.</span></li>
         <li><code>ask_media(question, as_of)</code><span>A news question that needs several articles.</span></li>
         <li><code>entity_timeline(name, as_of)</code><span>Every dated record for one name.</span></li>
+        <li><code>changes(name, since)</code><span>What the graph learned about a name since a moment.</span></li>
       </ul>
     </div>
   </div>

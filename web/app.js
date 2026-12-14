@@ -1,6 +1,5 @@
 const DAY = 864e5;
 const MAX_CHAINS = 4;
-const CHIP_CHARS = 60;
 
 const KINDS = {
   role: {
@@ -25,6 +24,10 @@ const PIPELINE = [
   { name: "write", label: "Write", idle: "Save the roles and their links." },
   { name: "index", label: "Index", idle: "Make the facts searchable." },
 ];
+const SAMPLE = {
+  title: "John Bruton",
+  text: "John Bruton served as Taoiseach from December 1994 to June 1997. In November 2009 he was appointed chairman of IFSC Ireland, the body that promotes the International Financial Services Centre in Dublin. From 2004 to 2009 he was the European Union Ambassador to the United States.",
+};
 const GROUPS = [
   ["added", "Added"],
   ["revised", "Revised"],
@@ -148,11 +151,6 @@ function setKind(kind) {
   loadExamples(kind);
 }
 
-function chipLabel(ex) {
-  if (ex.label) return ex.label;
-  return ex.question.length > CHIP_CHARS ? `${ex.question.slice(0, CHIP_CHARS).trimEnd()}…` : ex.question;
-}
-
 async function loadExamples(kind) {
   const list = $("#tries");
   try {
@@ -163,7 +161,16 @@ async function loadExamples(kind) {
   if (kind !== state.kind) return;
   list.replaceChildren(
     ...examplesCache[kind].slice(0, 4).map((ex) =>
-      h("li", null, h("button", { class: "try", type: "button", title: ex.question, text: chipLabel(ex), onclick: () => runExample(ex) }))
+      h(
+        "li",
+        null,
+        h(
+          "button",
+          { class: "try", type: "button", onclick: () => runExample(ex) },
+          h("span", { class: "try-q", text: ex.question }),
+          ex.baseline_answer ? h("span", { class: "try-miss" }, "Hybrid search said ", h("b", { text: ex.baseline_answer })) : null
+        )
+      )
     )
   );
 }
@@ -248,10 +255,25 @@ function renderError(message) {
   $("#timeline").hidden = true;
 }
 
-function renderGraphPath(path) {
+function hopLabel(next, records) {
+  const rec = next && records.find((r) => r.text && r.text.split(": ").slice(1).join(": ") === next.name);
+  return rec ? [rec.text.split(": ")[0], rangeText(rec)] : ["held", ""];
+}
+
+function renderGraphPath(path, records) {
   const box = $("#gpath-box");
   box.hidden = !path.length;
-  $("#gpath").replaceChildren(...path.map((item) => h("li", null, node(item))));
+  const items = [];
+  path.forEach((item, i) => {
+    if (item.type === "Tenure") {
+      const [rel, dates] = hopLabel(path[i + 1], records);
+      items.push(h("li", { class: "hop" }, h("span", { class: "hop-rel", text: rel }), dates ? h("span", { class: "hop-dates", text: dates }) : null));
+    } else {
+      if (i > 0 && path[i - 1].type !== "Tenure") items.push(h("li", { class: "hop" }, h("span", { class: "hop-rel", text: "linked" })));
+      items.push(h("li", null, node(item)));
+    }
+  });
+  $("#gpath").replaceChildren(...items);
 }
 
 function renderLookedFor(res) {
@@ -283,7 +305,8 @@ function renderLookedFor(res) {
 }
 
 function node(item) {
-  return h("span", { class: `node${item.type === "person" ? " node--person" : ""}` }, h("b", { text: item.name }), h("span", { text: item.type }));
+  const type = String(item.type || "").toLowerCase();
+  return h("span", { class: `node${type === "person" ? " node--person" : ""}` }, h("b", { text: item.name }), h("span", { text: type === "thing" ? "role or body" : type }));
 }
 
 function renderChains(path) {
@@ -386,7 +409,7 @@ function renderResult(res) {
     why.hidden = true;
   }
   renderLookedFor(res);
-  renderGraphPath(res.graph_path || []);
+  renderGraphPath(res.graph_path || [], res.records || []);
   renderChains(res.path || []);
   renderRecords(res.records || []);
   renderMeter($("#meter"), [["Time", duration(res.latency_ms)], ...tokenItems(res)]);
@@ -676,7 +699,7 @@ function factsTable(facts) {
             h("td", { "data-label": "Object", text: f.object }),
             h("td", { class: "measured", "data-label": "Dates", text: rangeText(f) }),
             h("td", { "data-label": "Source sentence" }, f.quote ? h("p", { class: "quote" }, h("mark", { text: f.quote })) : h("span", { class: "muted", text: "No quote" })),
-            h("td", { "data-label": "Check" }, verifiedChip(f, "Verified in source", "Paraphrased") || h("span", { class: "muted", text: "Not checked" }))
+            h("td", { "data-label": "Check" }, verifiedChip(f, "Quote found in source", "Paraphrased") || h("span", { class: "muted", text: "Not checked" }))
           )
         )
       )
@@ -721,7 +744,7 @@ async function onSourceSubmit(event) {
   const text = $("#source-text").value.trim();
   if (!title || !text || text.length > SOURCE_MAX) {
     const field = !title ? "title" : "text";
-    showSourceError(!title ? "Add a title first." : !text ? "Paste the text first." : `Keep the text under ${SOURCE_MAX.toLocaleString("en-US")} characters.`);
+    showSourceError(!title ? "Add the name first." : !text ? "Paste the text first." : `Keep the text under ${SOURCE_MAX.toLocaleString("en-US")} characters.`);
     $(`#source-${field}`).focus();
     return;
   }
@@ -762,7 +785,7 @@ function renderChanges(data, name, since) {
     return;
   }
   $("#changes-body").replaceChildren(
-    ...GROUPS.map(([key, label]) => {
+    ...GROUPS.filter(([key]) => key === "added" || (data[key] || []).length).map(([key, label]) => {
       const recs = data[key] || [];
       return h(
         "section",
@@ -820,6 +843,12 @@ function bindSource() {
   $("#source-ask").addEventListener("click", (event) => askAbout(event.currentTarget.dataset.subject));
   $("#source-changes").addEventListener("click", (event) => state.source && openChanges(state.source.subject, state.source.since, event.currentTarget));
   $("#changes-close").addEventListener("click", closeChanges);
+  $("#source-sample").addEventListener("click", () => {
+    $("#source-title").value = SAMPLE.title;
+    text.value = SAMPLE.text;
+    update();
+    $("#source-submit").focus();
+  });
 }
 
 function pctText(value) {

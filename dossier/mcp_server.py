@@ -91,7 +91,7 @@ def build_mcp(core):
 
     @mcp.tool()
     async def changes(name: str, since: str) -> dict:
-        """List what the graph learned about a person or organisation since a date or UTC timestamp (2026-12-01 or 2026-12-01T10:30:00Z): records added, revised and retired, each with its tenure_id and changed_at. The time is when the graph recorded the record, not when the role began. Read-only."""
+        """List what the graph learned about a person or organisation since a date or UTC timestamp (2026-12-01 or 2026-12-01T10:30:00Z): each record added in that time, with its tenure_id and changed_at. The time is when the graph recorded the record, not when the role began. Read-only."""
         return await guarded(changes_since, core, name, since)
 
     return mcp

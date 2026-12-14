@@ -1,0 +1,128 @@
+{
+ "benchmarks": [
+  {
+   "name": "TimeQA hard",
+   "split": "official test split",
+   "n": 3078,
+   "arms": [
+    {
+     "arm": "Plain vector RAG",
+     "key": "A",
+     "n": 3078,
+     "accuracy": 0.358,
+     "ci_low": 0.3408,
+     "ci_high": 0.3749,
+     "ctx_tokens": 992.1,
+     "cost_per_q": 0.001713,
+     "cost_per_q_with_ingest": 0.001713,
+     "latency_p50_ms": 486,
+     "latency_p95_ms": 1121,
+     "abstain": 0.4981
+    },
+    {
+     "arm": "Hybrid + rerank (BM25 + dense + cross-encoder)",
+     "key": "B",
+     "n": 3078,
+     "accuracy": 0.3912,
+     "ci_low": 0.3736,
+     "ci_high": 0.4087,
+     "ctx_tokens": 994.2,
+     "cost_per_q": 0.001717,
+     "cost_per_q_with_ingest": 0.001717,
+     "latency_p50_ms": 910,
+     "latency_p95_ms": 1187,
+     "abstain": 0.4084
+    },
+    {
+     "arm": "Full page given (oracle, not retrieval)",
+     "key": "C",
+     "n": 3078,
+     "accuracy": 0.3941,
+     "ci_low": 0.3762,
+     "ci_high": 0.411,
+     "ctx_tokens": 2288.3,
+     "cost_per_q": 0.003771,
+     "cost_per_q_with_ingest": 0.003771,
+     "latency_p50_ms": 420,
+     "latency_p95_ms": 707,
+     "abstain": 0.4113
+    },
+    {
+     "arm": "Graph facts only",
+     "key": "D",
+     "n": 3078,
+     "accuracy": 0.4714,
+     "ci_low": 0.4539,
+     "ci_high": 0.4893,
+     "ctx_tokens": 195.1,
+     "cost_per_q": 0.001703,
+     "cost_per_q_with_ingest": 0.008543,
+     "latency_p50_ms": 1048,
+     "latency_p95_ms": 1332,
+     "abstain": 0.2024
+    },
+    {
+     "arm": "Dossier: graph facts + linked source page",
+     "key": "Dx",
+     "n": 3078,
+     "accuracy": 0.4721,
+     "ci_low": 0.4542,
+     "ci_high": 0.4893,
+     "ctx_tokens": 975.0,
+     "cost_per_q": 0.00293,
+     "cost_per_q_with_ingest": 0.00293,
+     "latency_p50_ms": 1328,
+     "latency_p95_ms": 2161,
+     "abstain": 0.2365
+    },
+    {
+     "arm": "Ablation: linked source page, graph facts removed",
+     "key": "E",
+     "n": 3078,
+     "accuracy": 0.3931,
+     "ci_low": 0.3756,
+     "ci_high": 0.4103,
+     "ctx_tokens": 963.8,
+     "cost_per_q": 0.002923,
+     "cost_per_q_with_ingest": 0.002923,
+     "latency_p50_ms": 1275,
+     "latency_p95_ms": 1891,
+     "abstain": 0.4178
+    }
+   ],
+   "tests": [
+    {
+     "vs": "A",
+     "only_graph": 623,
+     "only_baseline": 272,
+     "p": 2.0019236195894084e-32
+    },
+    {
+     "vs": "B",
+     "only_graph": 497,
+     "only_baseline": 248,
+     "p": 4.625582857957424e-20
+    },
+    {
+     "vs": "C",
+     "only_graph": 501,
+     "only_baseline": 261,
+     "p": 2.531012675466218e-18
+    },
+    {
+     "vs": "D",
+     "only_graph": 196,
+     "only_baseline": 194,
+     "p": 0.9596234354265609
+    },
+    {
+     "vs": "E",
+     "only_graph": 490,
+     "only_baseline": 247,
+     "p": 2.329870181991269e-19
+    }
+   ]
+  }
+ ],
+ "updated": "2026-12-14 19:15 India Standard Time"
+}
