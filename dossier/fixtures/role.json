@@ -1,0 +1,1517 @@
+[
+ {
+  "id": "/wiki/Bellevue_House#P1435#0",
+  "question": "Which site was the heritage designation of Bellevue House before Dec 1975?",
+  "entity": {
+   "id": "place:bellevue-house",
+   "name": "Bellevue House",
+   "type": "place"
+  },
+  "default_as_of": "1975-12",
+  "mode": "before",
+  "pred": "unanswerable",
+  "abstain": true,
+  "correct": true,
+  "source_id": "Bellevue_House",
+  "source_title": "Bellevue House - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Bellevue_House",
+  "records": [
+   {
+    "relation": "residence",
+    "object": "Sir John A . Macdonald",
+    "start": "1848",
+    "end": "1849",
+    "quote": "Sir John A . Macdonald moved into the house with his wife Isabella Clark and their son John Alexander in 1848 .",
+    "object_id": "person:sir-john-a-macdonald",
+    "object_type": "person"
+   },
+   {
+    "relation": "residence",
+    "object": "John Alexander Jr.",
+    "start": "1848",
+    "end": "1849",
+    "quote": "Sir John A . Macdonald moved into the house with his wife Isabella Clark and their son John Alexander in 1848 .",
+    "object_id": "person:john-alexander-jr",
+    "object_type": "person"
+   },
+   {
+    "relation": "residence",
+    "object": "Isabella Clark",
+    "start": "1848",
+    "end": "1849",
+    "quote": "Sir John A . Macdonald moved into the house with his wife Isabella Clark and their son John Alexander in 1848 .",
+    "object_id": "person:isabella-clark",
+    "object_type": "person"
+   },
+   {
+    "relation": "residence",
+    "object": "Sir John Alexander Macdonald",
+    "start": "1848",
+    "end": "1849",
+    "quote": "Bellevue House National Historic Site of Canada was the home to Canadas first Prime Minister Sir John Alexander Macdonald from 1848 to 1849 .",
+    "object_id": "person:sir-john-alexander-macdonald",
+    "object_type": "person"
+   },
+   {
+    "relation": "official name",
+    "object": "Bellevue House National Historic Site of Canada",
+    "start": null,
+    "end": null,
+    "quote": "Bellevue House is a National Historic Site of Canada owned and operated by Parks Canada .",
+    "object_id": "thing:bellevue-house-national-historic-site-of-canada",
+    "object_type": "thing"
+   },
+   {
+    "relation": "owned by",
+    "object": "Parks Canada",
+    "start": "1964",
+    "end": null,
+    "quote": "Bellevue House continued to be inhabited by middle-class Kingston families until it was purchased by Parks Canada in 1964",
+    "object_id": "org:parks-canada",
+    "object_type": "org"
+   },
+   {
+    "relation": "occupant",
+    "object": "Dr . J . M . R . Beveridge",
+    "start": "1959",
+    "end": "1964",
+    "quote": "1959–64 : Dr . J . M . R . Beveridge , professor at Queens University .",
+    "object_id": "person:dr-j-m-r-beveridge",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "F . W . Atack",
+    "start": "1927",
+    "end": "1959",
+    "quote": "1927–59 : F . W . Atack",
+    "object_id": "person:f-w-atack",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "unoccupied",
+    "start": "1923",
+    "end": "1927",
+    "quote": "1923–27 : unoccupied",
+    "object_id": "thing:unoccupied",
+    "object_type": "thing"
+   },
+   {
+    "relation": "occupant",
+    "object": "John Nathan Gilbert",
+    "start": "1907",
+    "end": "1923",
+    "quote": "1907–23 : John Nathan Gilbert",
+    "object_id": "person:john-nathan-gilbert",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "unoccupied",
+    "start": "1906",
+    "end": "1907",
+    "quote": "1906–07 : unoccupied",
+    "object_id": "thing:unoccupied",
+    "object_type": "thing"
+   },
+   {
+    "relation": "occupant",
+    "object": "Herbert Howard",
+    "start": "1905",
+    "end": "1906",
+    "quote": "1905–06 : Herbert Howard",
+    "object_id": "person:herbert-howard",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "James Wilson",
+    "start": "1887",
+    "end": "1905",
+    "quote": "1887–1905 : James Wilson",
+    "object_id": "person:james-wilson",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Lt . Col . P W Worsley",
+    "start": "1877",
+    "end": "1887",
+    "quote": "1877–87 : Lt . Col . P W Worsley",
+    "object_id": "person:lt-col-p-w-worsley",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Thomas Baker",
+    "start": "1870",
+    "end": "1877",
+    "quote": "1870–77 : Thomas Baker",
+    "object_id": "person:thomas-baker",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "James Davis",
+    "start": "1869",
+    "end": "1879",
+    "quote": "1869–79 : James Davis",
+    "object_id": "person:james-davis",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Mr . & Mrs . Ferguson",
+    "start": "1853",
+    "end": "1869",
+    "quote": "1853–69 : Mr . & Mrs . Ferguson",
+    "object_id": "person:mr-mrs-ferguson",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "unoccupied",
+    "start": "1849",
+    "end": "1851",
+    "quote": "1849–51 : unoccupied",
+    "object_id": "thing:unoccupied",
+    "object_type": "thing"
+   },
+   {
+    "relation": "occupant",
+    "object": "Lt . Col . John Clark",
+    "start": "1848",
+    "end": "1849",
+    "quote": "The only guest that is known to have stayed at Bellevue House between 1848 and 1849 while the Macdonalds lived at the villa was Lt . Col . John Clark",
+    "object_id": "person:lt-col-john-clark",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "John A . and Isabella Macdonald",
+    "start": "1848",
+    "end": "1849",
+    "quote": "1848–49 : John A . and Isabella Macdonald",
+    "object_id": "person:john-a-and-isabella-macdonald",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "William Ermatinger",
+    "start": "1845",
+    "end": "1848",
+    "quote": "1845–48 : a variety of tenants , including Col James Harvey and William Ermatinger",
+    "object_id": "person:william-ermatinger",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Col James Harvey",
+    "start": "1845",
+    "end": "1848",
+    "quote": "1845–48 : a variety of tenants , including Col James Harvey and William Ermatinger",
+    "object_id": "person:col-james-harvey",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Charles Hales",
+    "start": "1842",
+    "end": "1845",
+    "quote": "1842–45 : Charles Hales",
+    "object_id": "person:charles-hales",
+    "object_type": "person"
+   },
+   {
+    "relation": "occupant",
+    "object": "Tenant",
+    "start": "1841",
+    "end": "1842",
+    "quote": "1841–42 : Tenant",
+    "object_id": "person:tenant",
+    "object_type": "person"
+   }
+  ],
+  "in_tok": 1927,
+  "out_tok": 50,
+  "latency_ms": 1752
+ },
+ {
+  "id": "/wiki/Chris_Robertson_(footballer,_born_1986)#P54#1",
+  "question": "Which team did the player Chris Robertson (footballer, born 1986) belong to in Apr 2009?",
+  "entity": {
+   "id": "person:chris-robertson-footballer-born-1986",
+   "name": "Chris Robertson (footballer, born 1986)",
+   "type": "person"
+  },
+  "default_as_of": "2009-04",
+  "mode": "point",
+  "pred": "Torquay United",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Chris_Robertson_(footballer,_born_1986)",
+  "source_title": "Chris Robertson (footballer, born 1986) - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Chris_Robertson_(footballer,_born_1986)",
+  "records": [
+   {
+    "relation": "member of sports team",
+    "object": "Torquay United",
+    "start": "2007-03",
+    "end": "2012-01",
+    "quote": "He joined Torquay United in March 2007 , and went on to spend five years with the club , helping them to win the 2009 Conference play-off final .",
+    "object_id": "org:torquay-united",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Torquay United",
+    "start": "2007-06",
+    "end": null,
+    "quote": "signed a full contract with Torquay in June 2007",
+    "object_id": "org:torquay-united",
+    "object_type": "org"
+   },
+   {
+    "relation": "award received",
+    "object": "Conference National play-offs",
+    "start": "2009",
+    "end": "2009",
+    "quote": "Torquay United - Conference National play-offs : 2009",
+    "object_id": "thing:conference-national-play-offs",
+    "object_type": "thing"
+   }
+  ],
+  "in_tok": 784,
+  "out_tok": 61,
+  "latency_ms": 1533
+ },
+ {
+  "id": "/wiki/Civic_Democratic_Party_(Czech_Republic)#P488#1",
+  "question": "Who was the chair of Civic Democratic Party (Czech Republic) between May 2006 and Mar 2007?",
+  "entity": {
+   "id": "org:civic-democratic-party-czech-republic",
+   "name": "Civic Democratic Party (Czech Republic)",
+   "type": "org"
+  },
+  "default_as_of": "2006-05",
+  "mode": "range",
+  "pred": "Mirek Topolánek",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Civic_Democratic_Party_(Czech_Republic)",
+  "source_title": "Civic Democratic Party (Czech Republic) - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Civic_Democratic_Party_(Czech_Republic)",
+  "records": [
+   {
+    "relation": "chairperson",
+    "object": "Mirek Topolánek",
+    "start": "2002-12",
+    "end": "2009",
+    "quote": "Mirek Topolánek , who succeeded him as leader of the party in December 2002 , served as Prime Minister from 2006 to 2009 .",
+    "object_id": "person:mirek-topolánek",
+    "object_type": "person"
+   },
+   {
+    "relation": "predecessor",
+    "object": "Civic Forum",
+    "start": "1991",
+    "end": null,
+    "quote": "Founded in 1991 as the pro-free market wing of the Civic Forum by Václav Klaus",
+    "object_id": "org:civic-forum",
+    "object_type": "org"
+   },
+   {
+    "relation": "youth wing",
+    "object": "Young Conservatives",
+    "start": "1991-12-08",
+    "end": null,
+    "quote": "The founding congress of MK was held on 8 December 1991",
+    "object_id": "org:young-conservatives",
+    "object_type": "org"
+   },
+   {
+    "relation": "merged with",
+    "object": "Christian Democratic Party",
+    "start": "1996-03-18",
+    "end": null,
+    "quote": "On 2 June 1995 , the ODS and KDS signed a merger agreement , which would come into effect on 18 March 1996 , ahead of that years election .",
+    "object_id": "org:christian-democratic-party",
+    "object_type": "org"
+   },
+   {
+    "relation": "split into",
+    "object": "Freedom Union",
+    "start": "1998-01",
+    "end": null,
+    "quote": "In January 1998 , some legislators opposed to Klaus , led by Jan Ruml and Ivan Pilip , left the party in the so-called Sarajevo Assassination and formed the Freedom Union ( US )",
+    "object_id": "org:freedom-union",
+    "object_type": "org"
+   },
+   {
+    "relation": "affiliated think-tank",
+    "object": "CEVRO Liberal Conservative Academy",
+    "start": "1999",
+    "end": null,
+    "quote": "CEVRO Liberal Conservative Academy ( ) is a think-tank affiliated with ODS . It was established in 1999 .",
+    "object_id": "org:cevro-liberal-conservative-academy",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of international organization",
+    "object": "International Democrat Union",
+    "start": "2001",
+    "end": null,
+    "quote": "ODS joined International Democrat Union ( IDU ) in 2001 .",
+    "object_id": "org:international-democrat-union",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of international organization",
+    "object": "European Democrats",
+    "start": "2002",
+    "end": "2009",
+    "quote": "ODS refused to join EPP due to its ideological differences and instead became a member of European Democrats .",
+    "object_id": "org:european-democrats",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of parliamentary group",
+    "object": "European Peoples Party–European Democrats",
+    "start": "2002",
+    "end": "2006-07",
+    "quote": "In July 2006 , the Civic Democratic Party signed an agreement with the British Conservative Party to leave the European Peoples Party–European Democrats ( EPP-ED ) Group in the European Parliament",
+    "object_id": "org:european-peoples-party-european-democrats",
+    "object_type": "org"
+   },
+   {
+    "relation": "honorary president",
+    "object": "Václav Klaus",
+    "start": "2002",
+    "end": null,
+    "quote": "The former Czech president , Václav Klaus , has been the partys honorary president for his first term in the office .",
+    "object_id": "person:václav-klaus",
+    "object_type": "person"
+   },
+   {
+    "relation": "prime minister",
+    "object": "Mirek Topolánek",
+    "start": "2006",
+    "end": "2009",
+    "quote": "Mirek Topolánek , who succeeded him as leader of the party in December 2002 , served as Prime Minister from 2006 to 2009 .",
+    "object_id": "person:mirek-topolánek",
+    "object_type": "person"
+   }
+  ],
+  "in_tok": 1427,
+  "out_tok": 69,
+  "latency_ms": 1530
+ },
+ {
+  "id": "/wiki/Dan_Vickerman#P54#0",
+  "question": "Which team did the player Dan Vickerman belong to between Mar 2002 and Apr 2002?",
+  "entity": {
+   "id": "person:dan-vickerman",
+   "name": "Dan Vickerman",
+   "type": "person"
+  },
+  "default_as_of": "2002-03",
+  "mode": "range",
+  "pred": "Brumbies",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Dan_Vickerman",
+  "source_title": "Dan Vickerman - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Dan_Vickerman",
+  "records": [
+   {
+    "relation": "member of sports team",
+    "object": "ACT Brumbies",
+    "start": "2001",
+    "end": "2003",
+    "quote": "having played Super Rugby for the New South Wales Waratahs and ACT Brumbies",
+    "object_id": "org:act-brumbies",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Brumbies",
+    "start": "2001",
+    "end": null,
+    "quote": "In 2001 , Vickerman was contracted by the Brumbies and made his debut that season in a Super 12 match against the Sharks in Durban .",
+    "object_id": "org:brumbies",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Wallabies",
+    "start": "2002",
+    "end": "2008",
+    "quote": "He went on to make his test debut that year in Sydney in a match against France . Vickerman became a regular for the Wallabies in 2003",
+    "object_id": "org:wallabies",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Australia A",
+    "start": "2002",
+    "end": "2002",
+    "quote": "In 2002 , he was selected to play for Australia A in Canada that year .",
+    "object_id": "org:australia-a",
+    "object_type": "org"
+   },
+   {
+    "relation": "residence",
+    "object": "Sydney",
+    "start": null,
+    "end": "2017-02-18",
+    "quote": "Vickerman died on the night of 18 February 2017 at his Sydney home , at the age of 37 .",
+    "object_id": "place:sydney",
+    "object_type": "place"
+   },
+   {
+    "relation": "employer",
+    "object": "Brumbies",
+    "start": "2001",
+    "end": null,
+    "quote": "In 2001 , Vickerman was contracted by the Brumbies and made his debut that season in a Super 12 match against the Sharks in Durban .",
+    "object_id": "org:brumbies",
+    "object_type": "org"
+   }
+  ],
+  "in_tok": 958,
+  "out_tok": 57,
+  "latency_ms": 1557
+ },
+ {
+  "id": "/wiki/HMS_Nairana_(1917)#P127#1",
+  "question": "Who was the owner of HMS Nairana (1917) in Apr 1918?",
+  "entity": {
+   "id": "thing:hms-nairana-1917",
+   "name": "HMS Nairana (1917)",
+   "type": "thing"
+  },
+  "default_as_of": "1918-04",
+  "mode": "point",
+  "pred": "Royal Navy",
+  "abstain": false,
+  "correct": true,
+  "source_id": "HMS_Nairana_(1917)",
+  "source_title": "HMS Nairana (1917) - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/HMS_Nairana_(1917)",
+  "records": [
+   {
+    "relation": "owned by",
+    "object": "Royal Navy",
+    "start": "1917-02-27",
+    "end": "1919-10",
+    "quote": "The Royal Navy purchased her on 27 February 1917 for completion as a combined landplane and seaplane carrier.",
+    "object_id": "org:royal-navy",
+    "object_type": "org"
+   },
+   {
+    "relation": "operator",
+    "object": "Huddart Parker",
+    "start": null,
+    "end": "1921",
+    "quote": "She was laid down in Scotland in 1914 as TSS Nairana for the Australian shipping line Huddart Parker",
+    "object_id": "org:huddart-parker",
+    "object_type": "org"
+   },
+   {
+    "relation": "builder",
+    "object": "William Denny and Brothers",
+    "start": "1913-12",
+    "end": null,
+    "quote": "In December 1913 , negotiations between the Australian shipping line Huddart Parker and the British shipbuilders William Denny and Brothers began",
+    "object_id": "org:william-denny-and-brothers",
+    "object_type": "org"
+   },
+   {
+    "relation": "builder",
+    "object": "Denny shipyard in Dumbarton",
+    "start": "1915-06-21",
+    "end": null,
+    "quote": "The ship was launched 21 June 1915 at the Denny shipyard in Dumbarton , Scotland .",
+    "object_id": "place:denny-shipyard-in-dumbarton",
+    "object_type": "place"
+   },
+   {
+    "relation": "armament",
+    "object": "12-pounder quick-firing guns",
+    "start": "1917",
+    "end": null,
+    "quote": "The ship was armed with four 40-calibre , 12-pounder 12 cwt quick-firing guns on single mounts .",
+    "object_id": "thing:12-pounder-quick-firing-guns",
+    "object_type": "thing"
+   },
+   {
+    "relation": "operator",
+    "object": "Royal Navy",
+    "start": "1917-08-25",
+    "end": "1919-10",
+    "quote": "Upon commissioning on 25 August 1917 , Nairana was assigned to the Battle Cruiser Force of the Grand Fleet at Scapa Flow",
+    "object_id": "org:royal-navy",
+    "object_type": "org"
+   },
+   {
+    "relation": "commissioned by",
+    "object": "Royal Navy",
+    "start": "1917-08-25",
+    "end": null,
+    "quote": "Upon commissioning on 25 August 1917 , Nairana was assigned to the Battle Cruiser Force of the Grand Fleet at Scapa Flow",
+    "object_id": "org:royal-navy",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of military unit",
+    "object": "Battle Cruiser Force of the Grand Fleet",
+    "start": "1917-08-25",
+    "end": null,
+    "quote": "Upon commissioning on 25 August 1917 , Nairana was assigned to the Battle Cruiser Force of the Grand Fleet at Scapa Flow",
+    "object_id": "org:battle-cruiser-force-of-the-grand-fleet",
+    "object_type": "org"
+   },
+   {
+    "relation": "served in campaign",
+    "object": "North Russia Campaign",
+    "start": "1918",
+    "end": "1919-10",
+    "quote": "In 1918 , Nairana participated in the North Russia Campaign in support of the British intervention in the Russian Civil War .",
+    "object_id": "thing:north-russia-campaign",
+    "object_type": "thing"
+   }
+  ],
+  "in_tok": 1274,
+  "out_tok": 54,
+  "latency_ms": 1368
+ },
+ {
+  "id": "/wiki/Marcel_de_Jong#P54#4",
+  "question": "Marcel de Jong played for which team in Dec 2014?",
+  "entity": {
+   "id": "person:marcel-de-jong",
+   "name": "Marcel de Jong",
+   "type": "person"
+  },
+  "default_as_of": "2014-12",
+  "mode": "point",
+  "pred": "FC Augsburg",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Marcel_de_Jong",
+  "source_title": "Marcel de Jong - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Marcel_de_Jong",
+  "records": [
+   {
+    "relation": "member of sports team",
+    "object": "Ottawa Fury",
+    "start": null,
+    "end": "2016-06-30",
+    "quote": "On 30 June , the club stated in a preview for its Fall season opener that de Jong had not been re-signed .",
+    "object_id": "org:ottawa-fury",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "PSV Eindhoven",
+    "start": "1996",
+    "end": null,
+    "quote": "De Valk and joined the PSV Eindhoven youth academy in 1996 .",
+    "object_id": "org:psv-eindhoven",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Canada U17 national soccer team",
+    "start": "2003",
+    "end": null,
+    "quote": "did not return to Canada until he was selected by the Canada U17 national soccer team in 2003 .",
+    "object_id": "org:canada-u17-national-soccer-team",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Canada national soccer team",
+    "start": "2007-11",
+    "end": null,
+    "quote": "On 26 September 2007 , just before his 21st birthday , De Jong decided to play for the Canadian national team instead of the Netherlands . He made his senior debut for Canada in a November 2007 friendly match against South Africa .",
+    "object_id": "org:canada-national-soccer-team",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Canada national soccer team",
+    "start": "2009-07-10",
+    "end": null,
+    "quote": "De Jong scored his first goal for Canada in a 2–2 draw against Costa Rica on 10 July 2009 .",
+    "object_id": "org:canada-national-soccer-team",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "FC Augsburg",
+    "start": "2010-05-21",
+    "end": "2015-01",
+    "quote": "After four years with Roda JC , de Jong signed with German club FC Augsburg on 21 May 2010 .",
+    "object_id": "org:fc-augsburg",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "FC Augsburg",
+    "start": "2010-09-12",
+    "end": null,
+    "quote": "Marcel scored his first goal for the second division German side on 12 September 2010 versus VfL Bochum at the Ruhrstadion .",
+    "object_id": "org:fc-augsburg",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Canada national soccer team",
+    "start": "2011-05",
+    "end": null,
+    "quote": "De Jong was selected for his second consecutive Gold Cup in May 2011 , Canada failed to exit the group stage with a 1–1–1 record .",
+    "object_id": "org:canada-national-soccer-team",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Bundesliga",
+    "start": "2011-08-06",
+    "end": null,
+    "quote": "De Jong made his Bundesliga debut in the first game of the 2011–12 season on 6 August 2011 against SC Freiburg ;",
+    "object_id": "org:bundesliga",
+    "object_type": "org"
+   }
+  ],
+  "in_tok": 1239,
+  "out_tok": 54,
+  "latency_ms": 1378
+ },
+ {
+  "id": "/wiki/Matthew_Wren#P39#1",
+  "question": "What was the position of Matthew Wren in Aug 1634?",
+  "entity": {
+   "id": "person:matthew-wren",
+   "name": "Matthew Wren",
+   "type": "person"
+  },
+  "default_as_of": "1634-08",
+  "mode": "point",
+  "pred": "Bishop of Hereford",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Matthew_Wren",
+  "source_title": "Matthew Wren - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Matthew_Wren",
+  "records": [
+   {
+    "relation": "position held",
+    "object": "Deputy Paymaster of His Majestys Forces",
+    "start": null,
+    "end": "1745",
+    "quote": "was Deputy Paymaster of His Majestys Forces until 1745",
+    "object_id": "thing:deputy-paymaster-of-his-majestys-forces",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Fellow of Pembroke College",
+    "start": "1605",
+    "end": null,
+    "quote": "He became a Fellow in 1605 and later President.",
+    "object_id": "thing:fellow-of-pembroke-college",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Fellow of Pembroke College, Cambridge",
+    "start": "1605",
+    "end": null,
+    "quote": "He became a Fellow in 1605 and later President .",
+    "object_id": "thing:fellow-of-pembroke-college-cambridge",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Master of Peterhouse",
+    "start": "1625",
+    "end": "1634",
+    "quote": "He was Master of Peterhouse from 1625 to 1634.",
+    "object_id": "thing:master-of-peterhouse",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Secretary to the Duke of York",
+    "start": "1629",
+    "end": "1672",
+    "quote": "Their eldest son was Matthew Wren ( 20 August 1629 – 14 June 1672 ) , secretary to the Duke of York",
+    "object_id": "thing:secretary-to-the-duke-of-york",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Archdeacon of Ely",
+    "start": "1632",
+    "end": "1679",
+    "quote": "Thomas Wren ( 1632–1679 ) , Archdeacon of Ely",
+    "object_id": "thing:archdeacon-of-ely",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Clerk of the Closet",
+    "start": "1633",
+    "end": "1636",
+    "quote": "Clerk of the Closet 1633–36",
+    "object_id": "thing:clerk-of-the-closet",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Chaplain",
+    "start": "1633",
+    "end": null,
+    "quote": "He accompanied Charles I to Holyrood Palace for his Scottish coronation in 1633 , and was appointed chaplain and Clerk of the Closet .",
+    "object_id": "thing:chaplain",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Clerk of the Closet",
+    "start": "1633",
+    "end": null,
+    "quote": "He accompanied Charles I to Holyrood Palace for his Scottish coronation in 1633 , and was appointed chaplain and Clerk of the Closet .",
+    "object_id": "thing:clerk-of-the-closet",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Bishop of Hereford",
+    "start": "1634",
+    "end": null,
+    "quote": "He became Bishop of Hereford in 1634, Norwich in 1635, and Ely in 1638.",
+    "object_id": "thing:bishop-of-hereford",
+    "object_type": "thing"
+   },
+   {
+    "relation": "deprived of see",
+    "object": "Bishop of Ely",
+    "start": null,
+    "end": "1646-10-09",
+    "quote": "He was deprived of his See by Parliament on 9 October 1646",
+    "object_id": "thing:bishop-of-ely",
+    "object_type": "thing"
+   },
+   {
+    "relation": "residence",
+    "object": "Kingstreete, Covent Garden",
+    "start": null,
+    "end": "1686-04-19",
+    "quote": "the lease of his house in Kingstreete Covent Garden which he held from the Earl of Bedford",
+    "object_id": "place:kingstreete-covent-garden",
+    "object_type": "place"
+   },
+   {
+    "relation": "residence",
+    "object": "Ely House, Holborn",
+    "start": null,
+    "end": "1667-04-24",
+    "quote": "He died at Ely House , Holborn , on 24 April 1667",
+    "object_id": "place:ely-house-holborn",
+    "object_type": "place"
+   },
+   {
+    "relation": "educated at",
+    "object": "Pembroke College, Cambridge",
+    "start": "1601",
+    "end": null,
+    "quote": "proceeded in 1601 to Pembroke College, Cambridge, where he was a protégé of Lancelot Andrewes",
+    "object_id": "org:pembroke-college-cambridge",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of",
+    "object": "Pembroke College, Cambridge",
+    "start": "1605",
+    "end": null,
+    "quote": "He became a Fellow in 1605 and later President.",
+    "object_id": "org:pembroke-college-cambridge",
+    "object_type": "org"
+   }
+  ],
+  "in_tok": 1483,
+  "out_tok": 52,
+  "latency_ms": 1401
+ },
+ {
+  "id": "/wiki/Mihkel_Aksalu#P54#0",
+  "question": "Which team did Mihkel Aksalu play for between Dec 2001 and 2002?",
+  "entity": {
+   "id": "person:mihkel-aksalu",
+   "name": "Mihkel Aksalu",
+   "type": "person"
+  },
+  "default_as_of": "2001-12",
+  "mode": "range",
+  "pred": "Kuressaare",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Mihkel_Aksalu",
+  "source_title": "Mihkel Aksalu - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Mihkel_Aksalu",
+  "records": [
+   {
+    "relation": "member of sports team",
+    "object": "Muhumaa",
+    "start": null,
+    "end": "2002",
+    "quote": "played for their reserve team Muhumaa ( renamed Sörve in 2002 )",
+    "object_id": "org:muhumaa",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Kuressaare",
+    "start": "2000",
+    "end": null,
+    "quote": "Aksalu joined the youth system of his hometown club Kuressaare and played for their reserve team Muhumaa",
+    "object_id": "org:kuressaare",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Kuressaare",
+    "start": "2000-09-23",
+    "end": null,
+    "quote": "He made his debut in the Meistriliiga in his single appearance for Kuressaare on 23 September 2000",
+    "object_id": "org:kuressaare",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Sörve",
+    "start": "2002",
+    "end": null,
+    "quote": "played for their reserve team Muhumaa ( renamed Sörve in 2002 )",
+    "object_id": "org:sörve",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of sports team",
+    "object": "Flora",
+    "start": "2002-12",
+    "end": "2010-10",
+    "quote": "In December 2002 , Aksalu was included in Floras first team squad for pre-season training . During his first seasons with the club",
+    "object_id": "org:flora",
+    "object_type": "org"
+   }
+  ],
+  "in_tok": 868,
+  "out_tok": 58,
+  "latency_ms": 1265
+ },
+ {
+  "id": "/wiki/Pio_Alberto_del_Corona#P39#2",
+  "question": "Pio Alberto del Corona took which position in Jan 1908?",
+  "entity": {
+   "id": "person:pio-alberto-del-corona",
+   "name": "Pio Alberto del Corona",
+   "type": "person"
+  },
+  "default_as_of": "1908-01",
+  "mode": "point",
+  "pred": "Titular Archbishop of Sardica",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Pio_Alberto_del_Corona",
+  "source_title": "Pio Alberto del Corona - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Pio_Alberto_del_Corona",
+  "records": [
+   {
+    "relation": "position held",
+    "object": "Pope's personal ordination and religious name Pio",
+    "start": "1860-02-05",
+    "end": null,
+    "quote": "He was later ordained to the priesthood on 5 February 1860 in the church of Saint Mark and he assumed the religious name of Pio",
+    "object_id": "thing:pope-s-personal-ordination-and-religious-name-pio",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Priest",
+    "start": "1860-02-05",
+    "end": null,
+    "quote": "He was later ordained to the priesthood on 5 February 1860 in the church of Saint Mark",
+    "object_id": "thing:priest",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Assistant to the Pontifical Throne",
+    "start": "1899",
+    "end": null,
+    "quote": "In 1899 he was made an Assistant to the Pontifical Throne which made him a Monsignor .",
+    "object_id": "thing:assistant-to-the-pontifical-throne",
+    "object_type": "thing"
+   },
+   {
+    "relation": "position held",
+    "object": "Titular Archbishop of Sardica",
+    "start": "1907",
+    "end": null,
+    "quote": "Pius X still did not wish to remove the bishop from his episcopal duties so appointed him as the Titular Archbishop of Sardica which would be a ceremonial position in nature while raising him to the rank of archbishop .",
+    "object_id": "thing:titular-archbishop-of-sardica",
+    "object_type": "thing"
+   },
+   {
+    "relation": "residence",
+    "object": "Florence",
+    "start": null,
+    "end": "1912-08-15",
+    "quote": "He was buried in Florence in the Cimitero della Misericordia where his tomb soon became one of pilgrimage for the faithful .",
+    "object_id": "place:florence",
+    "object_type": "place"
+   },
+   {
+    "relation": "official name",
+    "object": "Alberto Francesco Filomeno",
+    "start": "1837-07-08",
+    "end": null,
+    "quote": "He was baptized on 8 July in the Siena cathedral in the names of Alberto Francesco Filomeno .",
+    "object_id": "thing:alberto-francesco-filomeno",
+    "object_type": "thing"
+   },
+   {
+    "relation": "member of religious order",
+    "object": "Order of Preachers",
+    "start": "1854-12-04",
+    "end": null,
+    "quote": "He first entered a convent of the Order of Preachers on 4 December 1854",
+    "object_id": "org:order-of-preachers",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of religious order",
+    "object": "Order of Preachers",
+    "start": "1855-02-01",
+    "end": null,
+    "quote": "he received his habit at 4:00pm on 1 February 1855 after the Vespers recitation",
+    "object_id": "org:order-of-preachers",
+    "object_type": "org"
+   },
+   {
+    "relation": "member of religious order",
+    "object": "Order of Preachers",
+    "start": "1859-11-03",
+    "end": null,
+    "quote": "he became a professed member of that order on 3 November 1859",
+    "object_id": "org:order-of-preachers",
+    "object_type": "org"
+   },
+   {
+    "relation": "religious name",
+    "object": "Pio",
+    "start": "1860-02-05",
+    "end": null,
+    "quote": "he assumed the religious name of Pio",
+    "object_id": "thing:pio",
+    "object_type": "thing"
+   },
+   {
+    "relation": "ordained by",
+    "object": "Saint Mark church",
+    "start": "1860-02-05",
+    "end": null,
+    "quote": "He was later ordained to the priesthood on 5 February 1860 in the church of Saint Mark",
+    "object_id": "org:saint-mark-church",
+    "object_type": "org"
+   },
+   {
+    "relation": "founder of",
+    "object": "Suore Domenicane dello Spirito Santo",
+    "start": "1872",
+    "end": null,
+    "quote": "He founded the Suore Domenicane dello Spirito Santo in 1872 while in San Miniato",
+    "object_id": "org:suore-domenicane-dello-spirito-santo",
+    "object_type": "org"
+   },
+   {
+    "relation": "consecrated by",
+    "object": "Costantino Patrizi Naro",
+    "start": "1875-01-03",
+    "end": null,
+    "quote": "Del Corona received his episcopal consecration on 3 January 1875 from Costantino Patrizi Naro in the Saint Apollinaris church .",
+    "object_id": "person:costantino-patrizi-naro",
+    "object_type": "person"
+   }
+  ],
+  "in_tok": 1465,
+  "out_tok": 60,
+  "latency_ms": 1445
+ },
+ {
+  "id": "/wiki/Provisional_Government_of_the_Algerian_Republic#P6#2",
+  "question": "Who was the chair of Provisional Government of the Algerian Republic in Dec 1961?",
+  "entity": {
+   "id": "org:provisional-government-of-the-algerian-republic",
+   "name": "Provisional Government of the Algerian Republic",
+   "type": "org"
+  },
+  "default_as_of": "1961-12",
+  "mode": "point",
+  "pred": "Benyoucef Benkhedda",
+  "abstain": false,
+  "correct": true,
+  "source_id": "Provisional_Government_of_the_Algerian_Republic",
+  "source_title": "Provisional Government of the Algerian Republic - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/Provisional_Government_of_the_Algerian_Republic",
+  "records": [
+   {
+    "relation": "chairperson",
+    "object": "Ferhat Abbas",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Its first President was the moderate nationalist Ferhat Abbas",
+    "object_id": "person:ferhat-abbas",
+    "object_type": "person"
+   },
+   {
+    "relation": "chairperson",
+    "object": "Ferhat Abbas",
+    "start": "1960",
+    "end": null,
+    "quote": "He was once re-elected to the post , in 1960 , but as early as the following year he was sidelined",
+    "object_id": "person:ferhat-abbas",
+    "object_type": "person"
+   },
+   {
+    "relation": "chairperson",
+    "object": "Benyoucef Benkhedda",
+    "start": "1961",
+    "end": "1962",
+    "quote": "replaced by Benyoucef Benkhedda , who held the presidency as Algeria was declared independent",
+    "object_id": "person:benyoucef-benkhedda",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of state",
+    "object": "Mohamed Boudiaf",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Mr Mohamed Boudiaf – Minister of State",
+    "object_id": "person:mohamed-boudiaf",
+    "object_type": "person"
+   },
+   {
+    "relation": "vice president",
+    "object": "Rabah Bitat",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Mr Rabah Bitat – Vice President",
+    "object_id": "person:rabah-bitat",
+    "object_type": "person"
+   },
+   {
+    "relation": "founded in",
+    "object": "Cairo, Egypt",
+    "start": "1958-09-19",
+    "end": null,
+    "quote": "The GPRA was set up in Cairo , Egypt , by the FLN on September 19 , 1958",
+    "object_id": "place:cairo-egypt",
+    "object_type": "place"
+   },
+   {
+    "relation": "vice president",
+    "object": "Ahmed Ben Bella",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Mr Ahmed Ben Bella – Vice President",
+    "object_id": "person:ahmed-ben-bella",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of state",
+    "object": "Mohamed Khider",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Mr Mohamed Khider – Minister of State",
+    "object_id": "person:mohamed-khider",
+    "object_type": "person"
+   },
+   {
+    "relation": "vice president",
+    "object": "Hocine Aït Ahmed",
+    "start": "1958-09-19",
+    "end": "1961",
+    "quote": "Mr Hocine Aït Ahmed – Vice President",
+    "object_id": "person:hocine-aït-ahmed",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of the interior",
+    "object": "Lakhdar Ben Tobbal",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Lakhdar Ben Tobbal – Minister of the Interior",
+    "object_id": "person:lakhdar-ben-tobbal",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of economic and financial affairs",
+    "object": "Ahmed Francis",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Ahmed Francis – Minister of Economic and Financial Affairs",
+    "object_id": "person:ahmed-francis",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of information",
+    "object": "Mhamed Yazid",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Mhamed Yazid – Minister of Information",
+    "object_id": "person:mhamed-yazid",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of state",
+    "object": "Saïd Mohammedi",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Saïd Mohammedi – Minister of State",
+    "object_id": "person:saïd-mohammedi",
+    "object_type": "person"
+   },
+   {
+    "relation": "vice president",
+    "object": "Rabah Bitat",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Rabah Bitat – Vice President",
+    "object_id": "person:rabah-bitat",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of foreign affairs",
+    "object": "Krim Belkacem",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Krim Belkacem – Vice President , and Minister of Foreign Affairs",
+    "object_id": "person:krim-belkacem",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of armaments and of general relations",
+    "object": "Abdelhafid Boussouf",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Abdelhafid Boussouf – Minister of Armaments and of General Relations",
+    "object_id": "person:abdelhafid-boussouf",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of social and cultural affairs",
+    "object": "Abdelhamid Mehri",
+    "start": "1960",
+    "end": "1961",
+    "quote": "Mr Abdelhamid Mehri – Minister of Social and Cultural Affairs",
+    "object_id": "person:abdelhamid-mehri",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of state",
+    "object": "Mohamed Khider",
+    "start": "1961",
+    "end": "1962",
+    "quote": "Mr Mohamed Khider – Minister of State",
+    "object_id": "person:mohamed-khider",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of information",
+    "object": "Mhamed Yazid",
+    "start": "1961",
+    "end": "1962",
+    "quote": "Mr Mhamed Yazid – Minister of Information",
+    "object_id": "person:mhamed-yazid",
+    "object_type": "person"
+   },
+   {
+    "relation": "vice president",
+    "object": "Ahmed Ben Bella",
+    "start": "1961",
+    "end": "1962",
+    "quote": "Mr Ahmed Ben Bella – Vice President",
+    "object_id": "person:ahmed-ben-bella",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of armaments and of general relations",
+    "object": "Abdelhafid Boussouf",
+    "start": "1961",
+    "end": "1962",
+    "quote": "Mr Abdelhafid Boussouf – Minister of Armamaments and of General Relations",
+    "object_id": "person:abdelhafid-boussouf",
+    "object_type": "person"
+   },
+   {
+    "relation": "minister of state",
+    "object": "Saïd Mohammedi",
+    "start": "1961",
+    "end": "1962",
+    "quote": "Mr Saïd Mohammedi – Minister of State",
+    "object_id": "person:saïd-mohammedi",
+    "object_type": "person"
+   }
+  ],
+  "in_tok": 1994,
+  "out_tok": 65,
+  "latency_ms": 2353
+ },
+ {
+  "id": "/wiki/United_Parcel_Service#P169#4",
+  "question": "Who was the chief executive officer of United Parcel Service in early 2010s?",
+  "entity": {
+   "id": "org:united-parcel-service",
+   "name": "United Parcel Service",
+   "type": "org"
+  },
+  "default_as_of": "2010",
+  "mode": "range",
+  "pred": "Scott Davis",
+  "abstain": false,
+  "correct": true,
+  "source_id": "United_Parcel_Service",
+  "source_title": "United Parcel Service - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/United_Parcel_Service",
+  "records": [
+   {
+    "relation": "chief executive officer",
+    "object": "Scott Davis",
+    "start": "2008",
+    "end": "2014",
+    "quote": "2008–2014 , Scott Davis",
+    "object_id": "person:scott-davis",
+    "object_type": "person"
+   },
+   {
+    "relation": "founded by",
+    "object": "Claude Ryan",
+    "start": "1907-08-28",
+    "end": null,
+    "quote": "On August 28 , 1907 , James Casey founded the American Messenger Company with Claude Ryan in Seattle , Washington",
+    "object_id": "person:claude-ryan",
+    "object_type": "person"
+   },
+   {
+    "relation": "founded by",
+    "object": "James Casey",
+    "start": "1907-08-28",
+    "end": null,
+    "quote": "On August 28 , 1907 , James Casey founded the American Messenger Company with Claude Ryan in Seattle , Washington",
+    "object_id": "person:james-casey",
+    "object_type": "person"
+   },
+   {
+    "relation": "chairperson",
+    "object": "Charlie Soderstrom",
+    "start": "1916",
+    "end": null,
+    "quote": "In 1916 , Charlie Soderstrom joined Merchants Parcel Delivery bringing in more vehicles for the growing delivery business .",
+    "object_id": "person:charlie-soderstrom",
+    "object_type": "person"
+   },
+   {
+    "relation": "headquarters location",
+    "object": "Oakland, California",
+    "start": "1919",
+    "end": null,
+    "quote": "In 1919 , the company expanded for the first time outside of Seattle to Oakland , California , and changed its name to United Parcel Service .",
+    "object_id": "place:oakland-california",
+    "object_type": "place"
+   },
+   {
+    "relation": "official name",
+    "object": "?",
+    "start": "1919",
+    "end": null,
+    "quote": "In 1919 , the company expanded for the first time outside of Seattle to Oakland , California , and changed its name to United Parcel Service .",
+    "object_id": "org:united-parcel-service",
+    "object_type": "org"
+   },
+   {
+    "relation": "headquarters location",
+    "object": "Sandy Springs, Georgia",
+    "start": "1991",
+    "end": null,
+    "quote": "In 1991 , UPS relocated its headquarters to Sandy Springs , Georgia , a suburb of Atlanta .",
+    "object_id": "place:sandy-springs-georgia",
+    "object_type": "place"
+   },
+   {
+    "relation": "owned by",
+    "object": "Carryfast",
+    "start": "1992",
+    "end": null,
+    "quote": "In 1992 , UPS acquired both Haulfast and Carryfast and rebranded them UPS Supply Chain Solutions .",
+    "object_id": "org:carryfast",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "Haulfast",
+    "start": "1992",
+    "end": null,
+    "quote": "In 1992 , UPS acquired both Haulfast and Carryfast and rebranded them UPS Supply Chain Solutions .",
+    "object_id": "org:haulfast",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "SonicAir",
+    "start": "1995",
+    "end": null,
+    "quote": "In 1995 , UPS acquired SonicAir to offer service parts logistics and compete with Choice Logistics .",
+    "object_id": "org:sonicair",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "Challenge Air",
+    "start": "1999",
+    "end": null,
+    "quote": "UPS acquired Challenge Air in 1999 to expand its operations in Latin America .",
+    "object_id": "org:challenge-air",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "Menlo Worldwide Forwarding",
+    "start": "2004",
+    "end": null,
+    "quote": "In 2004 , UPS entered the heavy freight business with purchase of Menlo Worldwide Forwarding , a former subsidiary of Menlo Worldwide .",
+    "object_id": "org:menlo-worldwide-forwarding",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "Lynx Express",
+    "start": "2005-10-03",
+    "end": null,
+    "quote": "On October 3 , 2005 , UPS completed the purchase of Lynx Express , one of the largest independent parcel carriers in the United Kingdom",
+    "object_id": "org:lynx-express",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "Kiala",
+    "start": "2012-02",
+    "end": null,
+    "quote": "In February 2012 , UPS acquired Brussels-based company Kiala",
+    "object_id": "org:kiala",
+    "object_type": "org"
+   },
+   {
+    "relation": "owned by",
+    "object": "TNT Express",
+    "start": "2012-03-19",
+    "end": "2013-01",
+    "quote": "On March 19 , 2012 , UPS announced that it intended to acquire TNT Express for $6.8 billion",
+    "object_id": "org:tnt-express",
+    "object_type": "org"
+   }
+  ],
+  "in_tok": 1616,
+  "out_tok": 54,
+  "latency_ms": 1546
+ },
+ {
+  "id": "/wiki/William_Wyatt_Bibb#P39#0",
+  "question": "Which position did William Wyatt Bibb hold in Jun 1804?",
+  "entity": {
+   "id": "person:william-wyatt-bibb",
+   "name": "William Wyatt Bibb",
+   "type": "person"
+  },
+  "default_as_of": "1804-06",
+  "mode": "point",
+  "pred": "member of the Georgia House of Representatives",
+  "abstain": false,
+  "correct": true,
+  "source_id": "William_Wyatt_Bibb",
+  "source_title": "William Wyatt Bibb - Wikipedia",
+  "source_url": "https://en.wikipedia.org/wiki/William_Wyatt_Bibb",
+  "records": [
+   {
+    "relation": "position held",
+    "object": "member of the Georgia House of Representatives",
+    "start": "1803",
+    "end": "1805",
+    "quote": "Elected in 1802 , he took office in 1803 and served one two-year term until 1805 .",
+    "object_id": "thing:member-of-the-georgia-house-of-representatives",
+    "object_type": "thing"
+   },
+   {
+    "relation": "born in",
+    "object": "Amelia County, Virginia",
+    "start": "1781-10-02",
+    "end": null,
+    "quote": "William Wyatt Bibb was born on October 2 , 1781 in Amelia County , Virginia",
+    "object_id": "place:amelia-county-virginia",
+    "object_type": "place"
+   },
+   {
+    "relation": "residence",
+    "object": "Elbert County, Georgia",
+    "start": "1784",
+    "end": null,
+    "quote": "The Bibbs are recorded as one of the earliest pioneer families in Elbert County .",
+    "object_id": "place:elbert-county-georgia",
+    "object_type": "place"
+   },
+   {
+    "relation": "residence",
+    "object": "Georgia",
+    "start": "1784",
+    "end": null,
+    "quote": "Around 1784 , Bibb Sr . moved with his family south to Georgia",
+    "object_id": "place:georgia",
+    "object_type": "place"
+   },
+   {
+    "relation": "occupation",
+    "object": "physician",
+    "start": "1801",
+    "end": null,
+    "quote": "returned to Georgia , and began to practice medicine in Petersburg .",
+    "object_id": "thing:physician",
+    "object_type": "thing"
+   },
+   {
+    "relation": "residence",
+    "object": "Petersburg",
+    "start": "1801",
+    "end": null,
+    "quote": "returned to Georgia , and began to practice medicine in Petersburg .",
+    "object_id": "place:petersburg",
+    "object_type": "place"
+   },
+   {
+    "relation": "spouse",
+    "object": "Mary Freeman",
+    "start": "1803",
+    "end": null,
+    "quote": "In 1803 , he married Mary Freeman .",
+    "object_id": "person:mary-freeman",
+    "object_type": "person"
+   }
+  ],
+  "in_tok": 930,
+  "out_tok": 59,
+  "latency_ms": 1481
+ }
+]

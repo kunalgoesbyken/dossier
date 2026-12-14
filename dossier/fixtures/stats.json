@@ -1,0 +1,93 @@
+{
+ "updated": "2026-12-14",
+ "benchmarks": [
+  {
+   "name": "TimeQA",
+   "split": "dev, hard, 30-question pilot",
+   "n": 30,
+   "metric": "exact match, right abstentions count",
+   "status": "pilot",
+   "arms": [
+    {
+     "arm": "Plain vector RAG",
+     "accuracy": 0.367,
+     "ci_low": 0.219,
+     "ci_high": 0.545,
+     "correct": 11,
+     "ctx_tokens": 999,
+     "cost_per_q": 0.0017,
+     "latency_p50_ms": 600
+    },
+    {
+     "arm": "Hybrid and rerank",
+     "accuracy": 0.333,
+     "ci_low": 0.192,
+     "ci_high": 0.512,
+     "correct": 10,
+     "ctx_tokens": 997,
+     "cost_per_q": 0.0017,
+     "latency_p50_ms": 1550
+    },
+    {
+     "arm": "Full page",
+     "accuracy": 0.467,
+     "ci_low": 0.302,
+     "ci_high": 0.639,
+     "correct": 14,
+     "ctx_tokens": 2238,
+     "cost_per_q": 0.0037,
+     "latency_p50_ms": 600
+    },
+    {
+     "arm": "Dossier graph",
+     "accuracy": 0.433,
+     "ci_low": 0.274,
+     "ci_high": 0.608,
+     "correct": 13,
+     "ctx_tokens": 500,
+     "cost_per_q": 0.0015,
+     "latency_p50_ms": 1480
+    }
+   ]
+  },
+  {
+   "name": "MultiHop-RAG",
+   "split": "40-question pilot, 609 news articles",
+   "n": 40,
+   "metric": "exact match",
+   "status": "pilot",
+   "arms": [
+    {
+     "arm": "Plain vector RAG",
+     "accuracy": 0.5,
+     "ci_low": 0.352,
+     "ci_high": 0.648,
+     "correct": 20,
+     "ctx_tokens": 1491,
+     "cost_per_q": 0.0027,
+     "latency_p50_ms": 631
+    },
+    {
+     "arm": "Hybrid and rerank",
+     "accuracy": 0.575,
+     "ci_low": 0.422,
+     "ci_high": 0.715,
+     "correct": 23,
+     "ctx_tokens": 1483,
+     "cost_per_q": 0.0026,
+     "latency_p50_ms": 1970
+    },
+    {
+     "arm": "Dossier graph",
+     "accuracy": 0.725,
+     "ci_low": 0.572,
+     "ci_high": 0.839,
+     "correct": 29,
+     "ctx_tokens": 907,
+     "cost_per_q": 0.0026,
+     "latency_p50_ms": 1903
+    }
+   ]
+  }
+ ]
+}

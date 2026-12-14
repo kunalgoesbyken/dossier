@@ -1,0 +1,790 @@
+[
+ {
+  "id": 303,
+  "question": "Which company, recently reviewed by TechCrunch for its 16-inch M3 Max MacBook Pro, is known for its stance on user privacy and its association with Google, is involved in an 18-month appeal process regarding a patent dispute with Masimo, and has been critiqued by Tim Sweeney for enforcing uniform terms on developers, OEMs, and carriers through its store and payment system, as reported by The Verge?",
+  "label": "Which company: MacBook Pro review, Masimo appeal, Tim Sweeney",
+  "type": "inference",
+  "pred": "Apple",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a058",
+    "title": "Epic v. Google, explained",
+    "publisher": "The Verge",
+    "published_at": "2023-11-05",
+    "url": "https://www.theverge.com/23944251/epic-google-antitrust-trial-explainer-monopoly",
+    "tags": [
+     "ent:Google",
+     "ent:Tim Sweeney",
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": "2023-11-06",
+      "text": "Epic Games will take Google to trial on Monday, alleging its Android app store is an illegal monopoly.",
+      "quote": "Epic will drag a tech giant into court, alleging that its mobile app store is an illegal monopoly"
+     },
+     {
+      "date": null,
+      "text": "Epic CEO Tim Sweeney emailed that the plan for bypassing Google Play would be to say nothing until it shipped.",
+      "quote": "SAY NOTHING TILL IT SHIPS"
+     },
+     {
+      "date": "2020-08-13",
+      "text": "Epic deployed a hotfix to bypass Apple and Google app store fees, and both companies removed Fortnite from their stores.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a013",
+    "title": "Apple 16-inch M3 Max MacBook Pro review: A desktop among laptops",
+    "publisher": "TechCrunch",
+    "published_at": "2023-11-06",
+    "url": "https://techcrunch.com/2023/11/06/apple-macbook-pro-review-m3-max/",
+    "tags": [
+     "ent:MacBook Pro 16-inch",
+     "pub:TechCrunch"
+    ],
+    "bullets": [
+     {
+      "date": "2023-11-06",
+      "text": "The reviewer says the 16-inch MacBook Pro with M3 Max is the most powerful Apple laptop ever, but is big, heavy and expensive, making it a desktop of laptops.",
+      "quote": "this is the desktop of laptops. It's big, heavy, expensive and powerful."
+     },
+     {
+      "date": null,
+      "text": "The reviewer's test configuration of the 16-inch M3 Max MacBook Pro costs $4,000, with upgrades to 128GB memory and 8TB storage raising the price to $7,200.",
+      "quote": "It's a $4,000 computer, as configured."
+     },
+     {
+      "date": "2023-10-30",
+      "text": "Apple announced the M3, M3 Pro and M3 Max chips together at its Scary Fast event, alongside a new iMac and MacBook Pro models, marking a departure from earlier rumors of a WWDC launch.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a047",
+    "title": "Tim Sweeney on Epic’s victory royale over Google",
+    "publisher": "The Verge",
+    "published_at": "2023-12-12",
+    "url": "https://www.theverge.com/23996474/epic-tim-sweeney-interview-win-google-antitrust-lawsuit-district-court",
+    "tags": [
+     "ent:Google",
+     "ent:Tim Sweeney",
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Sweeney said Apple and Google both treat developers as adversaries and that Apple's restrictions on competition are absolute.",
+      "quote": "Thou shalt not have a competing store on iOS"
+     },
+     {
+      "date": "2023-12-11",
+      "text": "A federal jury found that Google holds an illegal monopoly over Android app distribution and in-app payments and illegally tied Google Play billing to its app store, siding with Epic Games.",
+      "quote": "siding with Fortnite maker Epic Games in its fight to break Google’s control over Android apps"
+     },
+     {
+      "date": null,
+      "text": "Sweeney said Google will appeal the verdict and Epic will pursue remedies worldwide without waiting for the appeal.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a048",
+    "title": "Why the Apple Watch is being banned — and how Apple can avoid it",
+    "publisher": "The Verge",
+    "published_at": "2023-12-19",
+    "url": "https://www.theverge.com/24006607/apple-watch-series-9-ultra-2-itc-import-ban",
+    "tags": [
+     "ent:Masimo",
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "(2023-01) The ITC ruled in January 2023 that Apple Watches infringed Masimo patents and issued an import ban in October.",
+      "quote": "the ITC sided with Masimo"
+     },
+     {
+      "date": null,
+      "text": "Masimo CEO Joe Kiani said Apple had not engaged in licensing negotiations.",
+      "quote": "had not engaged in licensing negotiations"
+     },
+     {
+      "date": "2023-12-18",
+      "text": "Apple pulled the Apple Watch Series 9 and Ultra 2 from its online store ahead of the December 26 ban.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2655,
+  "out_tok": 116,
+  "latency_ms": 6235
+ },
+ {
+  "id": 555,
+  "question": "Between the Sporting News report on Tyreek Hill's chances of achieving 2,000-plus receiving yards published before December 5, 2023, and the CBSSports.com report on Tyreek Hill's required average yards per game to reach his goal of 2,000 receiving yards for the season, was there a change in the assessment of his likelihood to reach the milestone?",
+  "label": "Did the Tyreek Hill 2,000-yard outlook change between two reports?",
+  "type": "temporal",
+  "pred": "Yes",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a030",
+    "title": "NFL awards odds: Six longshots bettors should consider for MVP, OPOY, DPOY and more",
+    "publisher": "Sporting News",
+    "published_at": "2023-12-05",
+    "url": "https://www.sportingnews.com/us/betting/news/nfl-awards-odds-longshots-mvp-opoy-dpoy/ed7dc8b5ba19eb3e71c53349",
+    "tags": [
+     "ent:Tyreek Hill",
+     "pub:Sporting News",
+     "date:2023-12-05"
+    ],
+    "bullets": [
+     {
+      "date": "2023-12-05",
+      "text": "Sporting News says Tyreek Hill is on track to become the first player with 2,000-plus receiving yards in a season, though he may fall short.",
+      "quote": "on track to become the first player with 2,000-plus receiving yards"
+     },
+     {
+      "date": "2023-12-05",
+      "text": "Sporting News says CeeDee Lamb could steal Offensive Player of the Year from Tyreek Hill if Hill fades down the stretch.",
+      "quote": "Lamb could steal OPOY from Hill"
+     },
+     {
+      "date": "2023-12-05",
+      "text": "Sporting News says Sean Payton has turned around a Broncos team that got off to a horrible start and resurrected Russell Wilson's career.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a138",
+    "title": "Man United vs Chelsea final score, result and highlights as Scott McTominay brace gives Ten Hag vital win",
+    "publisher": "Sporting News",
+    "published_at": "2023-12-06",
+    "url": "https://www.sportingnews.com/us/soccer/news/man-united-vs-chelsea-live-score-result-premier-league/3fbd625c62445c98c3f5a559",
+    "tags": [
+     "pub:Sporting News",
+     "date:2023-12-05"
+    ],
+    "bullets": [
+     {
+      "date": "2023-12-06",
+      "text": "Scott McTominay headed in the winner in the 70th minute, completing a brace for Manchester United.",
+      "quote": "McTominay meets the header from inside the six-yard box"
+     },
+     {
+      "date": null,
+      "text": "Manchester United have won their past 19 Premier League games at Old Trafford when scoring first.",
+      "quote": "United have now won their past 19 Premier League games at Old Trafford when scoring first"
+     },
+     {
+      "date": "2023-12-06",
+      "text": "Scott McTominay scored a first-half goal to give Manchester United a 1-0 lead over Chelsea.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a022",
+    "title": "Fantasy Football Week 16 Wide Receiver Preview: Waiver adds, DFS plays, and more",
+    "publisher": "CBSSports.com",
+    "published_at": "2023-12-19",
+    "url": "https://www.cbssports.com/fantasy/football/news/fantasy-football-week-16-wide-receiver-preview-waiver-adds-dfs-plays-and-more/",
+    "tags": [
+     "ent:Tyreek Hill",
+     "pub:CBSSports.com"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Heath reported that Tyreek Hill, who missed last week's game, now needs to average about 153 yards per game in his final three to reach 2,000 receiving yards.",
+      "quote": "After missing last week's game, Tyreek Hill now needs to average almost 153 yards per game in his final three"
+     },
+     {
+      "date": "2023-12-19",
+      "text": "Heath listed CeeDee Lamb as the top DFS play for Week 16, citing that he is $900 cheaper than Tyreek Hill, who may not be fully healthy.",
+      "quote": "Lamb is $900 cheaper and Hill may still not be 100% by the time the Cowboys and Dolphins kick off."
+     },
+     {
+      "date": null,
+      "text": "Rashee Rice has scored at least 14 PPR points in four straight games with at least nine targets each, and 24.7 PPR points against the Raiders in Week 12.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2336,
+  "out_tok": 111,
+  "latency_ms": 1889
+ },
+ {
+  "id": 76,
+  "question": "Does the article from Wired suggest that Sony headphones do not offer the best value in their class during the Walmart Cyber Monday Deals, while the article from Music Business Worldwide indicates that Artists are seeking deals that offer more control and better economics, or do both articles suggest a common trend in seeking value and control in their respective fields?",
+  "label": "Do Wired and Music Business Worldwide share a trend?",
+  "type": "comparison",
+  "pred": "No",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a116",
+    "title": "78 Absolute Best October Prime Day Deals (2023)",
+    "publisher": "Wired",
+    "published_at": "2023-10-10",
+    "url": "https://www.wired.com/story/best-october-prime-day-deals-2023-5/",
+    "tags": [
+     "ent:Sony",
+     "pub:Wired"
+    ],
+    "bullets": [
+     {
+      "date": "2023-10-10",
+      "text": "Wired says the Echo Studio's price matches a low it has seen only once before, and that the speaker has more powerful sound, especially on the low end.",
+      "quote": "This price matches a low we've seen just once before"
+     },
+     {
+      "date": "2023-10-10",
+      "text": "Wired reports that Amazon's Prime Big Deal Days sale has started, offering discounts on laptops, tablets, kitchen gear and headphones, mostly requiring a Prime membership.",
+      "quote": "Amazon Prime Day Part II is here"
+     },
+     {
+      "date": "2023-10-10",
+      "text": "Wired says it handpicked the deals and will update the guide during Prime Day by adding fresh deals and removing dead ones.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a056",
+    "title": "62% of TikTok users in the United States pay for a music streaming service (report)",
+    "publisher": "Music Business Worldwide",
+    "published_at": "2023-11-21",
+    "url": "https://www.musicbusinessworldwide.com/62-of-tiktok-users-in-the-united-states-pay-for-a-music-streaming-service-report/",
+    "tags": [
+     "pub:Music Business Worldwide"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "(2023-07) TikTok launched its own premium-only music streaming service, TikTok Music, in Brazil and Indonesia, with catalogs from all three major labels.",
+      "quote": "TikTok launched its own music streaming service, TikTok Music, a premium-only service"
+     },
+     {
+      "date": "2023-06-30",
+      "text": "US TikTok users spent 22% more on music-related purchases than overall music listeners, per the Luminate study.",
+      "quote": "US TikTok users spent 22% more on music-related purchases"
+     },
+     {
+      "date": null,
+      "text": "(2023-11) Luminate's analysis, commissioned by TikTok, found 62% of US TikTok users pay for a music streaming service, compared to 43% of all consumers.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a060",
+    "title": "54 Best Apple Black Friday Deals (2023): iPad, Apple Watch, AirPods",
+    "publisher": "Wired",
+    "published_at": "2023-11-25",
+    "url": "https://www.wired.com/story/best-apple-black-friday-deals-2023-2/",
+    "tags": [
+     "pub:Wired"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "(2023-09) Wired reports Apple's AirPods were released in September and are already discounted.",
+      "quote": "Apple just launched these AirPods back in September, and they're already on sale."
+     },
+     {
+      "date": "2023-11-27",
+      "text": "Apple is offering up to $200 in Apple Store credit on select items purchased through November 27.",
+      "quote": "now through November 27, you can get up to $200 in Apple Store credit"
+     },
+     {
+      "date": null,
+      "text": "Apple notoriously does not run sales on its own storefront, according to Wired.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a050",
+    "title": "These Are Our Favorite Walmart Cyber Monday Deals",
+    "publisher": "Wired",
+    "published_at": "2023-11-27",
+    "url": "https://www.wired.com/story/best-walmart-cyber-monday-deals-2023/",
+    "tags": [
+     "ent:Sony",
+     "ent:Walmart",
+     "pub:Wired"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Wired says the Bose QuietComfort Ultra earbuds, released late in the year, got their first solid discount.",
+      "quote": "this is the first solid discount we've seen."
+     },
+     {
+      "date": "2023-11-27",
+      "text": "Wired says the Sonos Sub (Gen 3) is at the lowest price it has tracked so far.",
+      "quote": "This is also the lowest price we've tracked, so far."
+     },
+     {
+      "date": "2023-11-27",
+      "text": "Wired says it tested the devices year-round and handpicked the deals, basing discounts on actual street prices at retailers over the past few months.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2311,
+  "out_tok": 107,
+  "latency_ms": 1978
+ },
+ {
+  "id": 852,
+  "question": "Was the Zee Business report on the India national cricket team's performance in the ICC World Cup semi-finals published on November 18, 2023, and the Zee Business report on the India national cricket team's head-to-head record with Australia in ODI World Cup matches published on November 11, 2023, inconsistent in their reporting on India's past encounters with Australia in the World Cup?",
+  "label": "Are two Zee Business cricket reports inconsistent?",
+  "type": "temporal",
+  "pred": "No",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a052",
+    "title": "ICC World Cup 2023: India at Cricket World Cup semi-finals so far",
+    "publisher": "Zee Business",
+    "published_at": "2023-11-11",
+    "url": "https://www.zeebiz.com/trending/sports/news-icc-world-cup-2023-india-at-cricket-world-cup-semifinals-so-far-indias-journey-in-world-cup-semifinals-rohit-sharma-sachin-tendulkar-kohli-ind-vs-sa-australia-eden-gardens-wankhede-south-africa-england-sri-lanka-262883",
+    "tags": [
+     "pub:Zee Business",
+     "date:2023-11-11"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "India were in the semi-finals in five of their last six World Cups, including 2011, 2015, 2019 and 2023.",
+      "quote": "India have been in the semi-finals on five occasions"
+     },
+     {
+      "date": "2023-11-15",
+      "text": "India will face New Zealand in the semi-final at the Wankhede Stadium in Mumbai.",
+      "quote": "India will face New Zealand in the ongoing World Cup semi-final"
+     },
+     {
+      "date": null,
+      "text": "This is the seventh time India have reached the last-four stage of the 50-over World Cup.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a051",
+    "title": "IND vs AUS Head-to-Head Record in ODI World Cup: Check India vs Australia match stats in World Cup Finals and ODI series",
+    "publisher": "Zee Business",
+    "published_at": "2023-11-18",
+    "url": "https://www.zeebiz.com/trending/sports/news-icc-cricket-world-cup-2023-final-ind-vs-aus-head-to-head-record-in-odi-world-cup-check-india-vs-australia-match-stats-in-odi-series-265043",
+    "tags": [
+     "pub:Zee Business",
+     "date:2023-11-18"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "(2019-06) India beat Australia by 36 runs at The Oval in 2019 after Shikhar Dhawan's 117 set up a 353-run target.",
+      "quote": "India took their revenge in this World Cup as they annihilated the Australian bowlers"
+     },
+     {
+      "date": null,
+      "text": "(2015-03) Australia beat India by 95 runs in the 2015 semi-final at Sydney, with Steven Smith scoring 105.",
+      "quote": "Australia got their revenge for the 2011 quarterfinals in this World Cup as they defeated India by 95 runs."
+     },
+     {
+      "date": null,
+      "text": "(2023-10) India beat Australia by six wickets in the 2023 league match at Chennai, with KL Rahul and Virat Kohli steering the chase.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 1578,
+  "out_tok": 119,
+  "latency_ms": 3262
+ },
+ {
+  "id": 2494,
+  "question": "Does the TechCrunch article claim that Google's release of the Gemini Pro model was incomplete in comparison to the full Gemini Ultra model, while the TechCrunch article on anticompetitive behavior and The Verge article on app distribution both discuss Google's control over different aspects of their platform, with one addressing news content and ad revenue and the other focusing on app distribution and payment systems?",
+  "label": "Did TechCrunch say Gemini Pro was incomplete next to Ultra?",
+  "type": "comparison",
+  "pred": "Yes",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a042",
+    "title": "The Epic v. Google trial may come down to simple v. complicated",
+    "publisher": "The Verge",
+    "published_at": "2023-11-07",
+    "url": "https://www.theverge.com/2023/11/7/23949849/epic-google-trial-day-one-recap-summary",
+    "tags": [
+     "ent:Google",
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": "2023-11-06",
+      "text": "Google attorney Glenn Pomerantz argued Google and Apple compete against each other and that Samsung users choose Google Play by preference.",
+      "quote": "You cannot separate the quality of a phone from the quality of the apps in its app store"
+     },
+     {
+      "date": "2023-11-06",
+      "text": "Google presented internal Epic messages and claimed Epic's Project Liberty plan to bypass app store fees was a deliberate rule violation.",
+      "quote": "Just planting the nefarious seed now"
+     },
+     {
+      "date": "2023-11-06",
+      "text": "Epic lead attorney Gary Bornstein argued Android functions as an unlawful monopoly, calling Google a bully and a cheat.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a018",
+    "title": "Early impressions of Google’s Gemini aren’t great",
+    "publisher": "TechCrunch",
+    "published_at": "2023-12-07",
+    "url": "https://techcrunch.com/2023/12/07/early-impressions-of-googles-gemini-arent-great/",
+    "tags": [
+     "ent:Google",
+     "ent:Gemini",
+     "pub:TechCrunch"
+    ],
+    "bullets": [
+     {
+      "date": "2023-12-07",
+      "text": "Google unveiled Gemini, its new flagship generative AI model, and touted it as meeting or exceeding GPT-4's performance.",
+      "quote": "Google touted Gemini's superior architecture and capabilities"
+     },
+     {
+      "date": null,
+      "text": "Gemini Pro provided a war-in-Ukraine summary that was over a month out of date.",
+      "quote": "the information was over a month out of date"
+     },
+     {
+      "date": null,
+      "text": "Gemini Pro gave a seven-letter French word instead of a five-letter one when asked for a six-letter word, suggesting weak multilingual performance.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a019",
+    "title": "Google fakes an AI demo, Grand Theft Auto VI goes viral and Spotify cuts jobs",
+    "publisher": "TechCrunch",
+    "published_at": "2023-12-09",
+    "url": "https://techcrunch.com/2023/12/09/google-fakes-an-ai-demo-grand-theft-auto-vi-goes-viral-and-spotify-cuts-jobs/",
+    "tags": [
+     "ent:Google",
+     "ent:Gemini",
+     "pub:TechCrunch"
+    ],
+    "bullets": [
+     {
+      "date": "2023-12-07",
+      "text": "Google unveiled its Gemini AI model, releasing only the lite Gemini Pro version and not Gemini Ultra, and was caught faking a Gemini demo.",
+      "quote": "the company was caught faking a Gemini demo by tuning text prompts with still images off camera"
+     },
+     {
+      "date": null,
+      "text": "(2023-12) Meta rolled out Imagine with Meta AI, a standalone web image generator powered by its Emu model.",
+      "quote": "Meta rolled out a new, stand-alone generative AI experience on the web, Imagine with Meta AI"
+     },
+     {
+      "date": null,
+      "text": "The first Grand Theft Auto VI trailer drew 85 million YouTube views in 22 hours, breaking a MrBeast record for most views in 24 hours.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a096",
+    "title": "EU says incoming rules for general purpose AIs can evolve over time",
+    "publisher": "TechCrunch",
+    "published_at": "2023-12-11",
+    "url": "https://techcrunch.com/2023/12/11/eu-ai-act-gpai-rules-evolve/",
+    "tags": [
+     "ent:Google",
+     "ent:Gemini",
+     "pub:TechCrunch"
+    ],
+    "bullets": [
+     {
+      "date": "2023-12-11",
+      "text": "A Commission official said the FLOPs threshold was set to capture current frontier models, but lawmakers did not consider whether it applies to GPT-4 or Gemini.",
+      "quote": "we have chosen a number that could really capture, a little bit, the frontier models"
+     },
+     {
+      "date": "2023-12-11",
+      "text": "The Commission said makers of general purpose AI models must self-assess whether their models meet the FLOPs threshold.",
+      "quote": "it is the companies that would have to come and self assess"
+     },
+     {
+      "date": "2023-12-11",
+      "text": "A Commission official said there is an obligation to try to watermark generative AI text using state-of-the-art technology.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2719,
+  "out_tok": 114,
+  "latency_ms": 1765
+ },
+ {
+  "id": 250,
+  "question": "Who is the individual implicated by allegations in articles from Fortune, The Verge, and TechCrunch, suggesting he built a successful crypto exchange on falsehoods, used a proxy for unauthorized access to customer funds, struggled with managing rapid company growth, and is accused of committing fraud for personal gain?",
+  "label": "Who is the person in the Fortune, Verge and TechCrunch allegations?",
+  "type": "inference",
+  "pred": "Sam Bankman-Fried",
+  "abstain": false,
+  "articles": [
+   {
+    "id": "a044",
+    "title": "The FTX trial is bigger than Sam Bankman-Fried",
+    "publisher": "The Verge",
+    "published_at": "2023-09-28",
+    "url": "https://www.theverge.com/2023/9/28/23893269/ftx-sam-bankman-fried-trial-evidence-crypto",
+    "tags": [
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": "2023-09-28",
+      "text": "The SEC alleges FTX was a fraud from the start, with a multi-billion-dollar deficiency caused by Bankman-Fried's misappropriation of customer funds.",
+      "quote": "FTX was a fraud “from the start,”"
+     },
+     {
+      "date": "2023-08-14",
+      "text": "Prosecutors allege in a superseding indictment filed August 14th that Bankman-Fried lied about segregating customer assets and conflicts of interest.",
+      "quote": "“as a general principle FTX segregates customer assets from its own assets across our platforms”"
+     },
+     {
+      "date": null,
+      "text": "(2022-11) Bankman-Fried's tweets from November 2022 are described in the indictment as false and misleading.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a004",
+    "title": "Is Sam Bankman-Fried a bad ‘man’ or a good ‘boy’? Lawyers swap opening statements before first witnesses take the stand",
+    "publisher": "Fortune",
+    "published_at": "2023-10-04",
+    "url": "https://fortune.com/crypto/2023/10/04/sam-bankman-fried-lawyers-opening-statements-witnesses-marc-antoine-julliard-adam-yedidia-ftx-commodities-trader-developer/",
+    "tags": [
+     "pub:Fortune"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Prosecutors alleged Bankman-Fried used Alameda Research, run by Caroline Ellison, to secretly access customer money.",
+      "quote": "secret access"
+     },
+     {
+      "date": "2023-10-04",
+      "text": "Cohen blamed Caroline Ellison for failing to protect Alameda from crypto market risk.",
+      "quote": "did not adequately protect her hedge fund from the inherent risk of the crypto markets"
+     },
+     {
+      "date": "2022-11-08",
+      "text": "Victim Marc-Antoine Julliard testified he tried on Nov. 8 to withdraw almost $100,000 from FTX and never could.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a038",
+    "title": "Sam Bankman-Fried was a terrible boyfriend",
+    "publisher": "The Verge",
+    "published_at": "2023-10-10",
+    "url": "https://www.theverge.com/2023/10/10/23912036/sam-bankman-fried-ftx-caroline-ellison-alameda-research",
+    "tags": [
+     "pub:The Verge"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "(2021-06) Ellison said Bankman-Fried bought back FTX shares from Binance in summer 2021 using $1 billion of FTX customer funds.",
+      "quote": "Binance would do things to mess with FTX."
+     },
+     {
+      "date": null,
+      "text": "Ellison testified that Bankman-Fried called his willingness to flip a world-destroying coin",
+      "quote": "risk-neutral.\" \"\"risk-neutral"
+     },
+     {
+      "date": "2023-10-10",
+      "text": "Gary Wang was cross-examined by defense attorney Christian Everdell, who questioned the reliability of Wang's testimony about Alameda's special credit line.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a019",
+    "title": "Google fakes an AI demo, Grand Theft Auto VI goes viral and Spotify cuts jobs",
+    "publisher": "TechCrunch",
+    "published_at": "2023-12-09",
+    "url": "https://techcrunch.com/2023/12/09/google-fakes-an-ai-demo-grand-theft-auto-vi-goes-viral-and-spotify-cuts-jobs/",
+    "tags": [
+     "pub:TechCrunch"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "ZestMoney, a buy now, pay later startup in Bengaluru, is shutting down after failing to find a buyer.",
+      "quote": "ZestMoney is shutting down following unsuccessful efforts to find a buyer"
+     },
+     {
+      "date": "2023-12-01",
+      "text": "23andMe said hackers accessed data of about 14,000 customers, and later disclosed that 6.9 million people had personal data exposed in the breach.",
+      "quote": "6.9 million people had their names, birth years, relationship labels"
+     },
+     {
+      "date": "2023-12-07",
+      "text": "Google unveiled its Gemini AI model, releasing only the lite Gemini Pro version and not Gemini Ultra, and was caught faking a Gemini demo.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2686,
+  "out_tok": 107,
+  "latency_ms": 1587
+ },
+ {
+  "id": 823,
+  "question": "Based on a report from The Wall Street Journal about Apple's financial performance and a separate article from Bloomberg discussing Apple's latest product launch, which letter represents the start of the name of the executive who is overseeing the product mentioned in Bloomberg and was also highlighted for their strategic financial decisions in The Wall Street Journal article?",
+  "label": "Do the Wall Street Journal and Bloomberg agree on Apple?",
+  "type": "null",
+  "pred": "Insufficient information.",
+  "abstain": true,
+  "articles": [
+   {
+    "id": "a043",
+    "title": "Apple defends Google Search deal in court: ‘There wasn’t a valid alternative’",
+    "publisher": "The Verge",
+    "published_at": "2023-09-26",
+    "url": "https://www.theverge.com/2023/9/26/23891037/apple-eddy-cue-testimony-us-google",
+    "tags": [
+     "ent:Apple"
+    ],
+    "bullets": [
+     {
+      "date": "2016-01-01",
+      "text": "Cue said Apple wanted a higher revenue share from Google during the 2016 renegotiation of the ISA with Sundar Pichai, who wanted to keep the deal as it was.",
+      "quote": "I always felt like it was in Google's best interest, and our best interest, to get a deal done."
+     },
+     {
+      "date": "2023-09-26",
+      "text": "Meagan Bellshaw, for the DOJ, pressed Cue on whether the ISA's significant share of Apple's profits drove the Google deal rather than product quality.",
+      "quote": ""
+     },
+     {
+      "date": "2023-09-26",
+      "text": "Google lawyer John Schmidtlein argued Google helped Safari succeed through a seamless integration and that switching search engines is easy.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a133",
+    "title": "What we expect at Apple's Scary Fast event: M3-powered MacBook Pros and new iMacs",
+    "publisher": "Engadget",
+    "published_at": "2023-10-26",
+    "url": "https://www.engadget.com/what-we-expect-at-apples-scary-fast-event-m3-powered-macbook-pros-and-new-imacs-191549274.html?src=rss",
+    "tags": [
+     "ent:Apple"
+    ],
+    "bullets": [
+     {
+      "date": "2023-10-30",
+      "text": "Apple is hosting its 'Scary Fast' event on the evening of October 30, 2023, starting at 8PM ET.",
+      "quote": "On October 30, the night before Halloween, the company is hosting another event."
+     },
+     {
+      "date": null,
+      "text": "Mark Gurman reported that Apple has been testing M3 Max and M3 Pro MacBook Pro models.",
+      "quote": "Apple has been testing M3 Max and M3 Pro MacBook Pro models"
+     },
+     {
+      "date": null,
+      "text": "Ming-Chi Kuo suggested that 'M3 series MacBook Pro' will be the focus of the event.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a012",
+    "title": "5 things we learned so far about the Google antitrust case",
+    "publisher": "TechCrunch",
+    "published_at": "2023-10-31",
+    "url": "https://techcrunch.com/2023/10/30/5-things-we-learned-so-far-about-the-google-antitrust-case/",
+    "tags": [
+     "ent:Apple"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Microsoft CEO Satya Nadella said he was willing to spend $15 billion per year to get Bing into Apple's default search.",
+      "quote": "Microsoft CEO Satya Nadella even said he was willing to spend $15 billion per year"
+     },
+     {
+      "date": "2023-10-28",
+      "text": "Raghavan testified that Google paid $26.3 billion in 2021 to browsers, phones and platforms including Apple, Samsung and Mozilla to be the default search engine.",
+      "quote": "he revealed that the tech giant had paid $26.3 billion in 2021"
+     },
+     {
+      "date": "2023-10-30",
+      "text": "Pichai testified in the U.S. government's antitrust trial against Google, defending Google's business tactics, including its deal with Apple to be the default search engine.",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "id": "a085",
+    "title": "OpenAI hosts a dev day, TechCrunch reviews the M3 iMac and MacBook Pro, and Bumble gets a new CEO",
+    "publisher": "TechCrunch",
+    "published_at": "2023-11-11",
+    "url": "https://techcrunch.com/2023/11/11/openai-hosts-a-dev-day-techcrunch-reviews-the-m3-imac-and-macbook-air-and-bumble-gets-a-new-ceo/",
+    "tags": [
+     "ent:Apple"
+    ],
+    "bullets": [
+     {
+      "date": null,
+      "text": "Tim Cook pushed back against the notion that Apple was behind in AI on the Q4 earnings call, saying Apple was working on generative AI technologies.",
+      "quote": "Apple CEO Tim Cook pushed back against the notion that the company was behind in AI"
+     },
+     {
+      "date": null,
+      "text": "Bumble replaced founder CEO Whitney Wolfe Herd with Slack CEO Lidiane Jones.",
+      "quote": "It’s replacing founder CEO Whitney Wolfe Herd with Slack CEO Lidiane Jones."
+     },
+     {
+      "date": null,
+      "text": "Brian reviewed the M3 iMac 24-inch and found it lacking, though its M3 chip brings impressive performance gains over the M1.",
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "in_tok": 2609,
+  "out_tok": 95,
+  "latency_ms": 2387
+ }
+]

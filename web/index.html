@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossier: KYC screening with receipts</title>
+<meta name="description" content="Ask about a person or a company. Every answer shows the graph path, the dates and the exact source sentence, and can be asked as of any date.">
+<meta property="og:title" content="Dossier: KYC screening with receipts">
+<meta property="og:description" content="Role checks and adverse media answers that show the path, the dates and the source sentence.">
+<meta name="theme-color" content="#1a1d21">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8b84a'/%3E%3Cpath d='M10 8h7a8 8 0 0 1 0 16h-7z' fill='none' stroke='%23231a05' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="#top">Dossier</a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#ask">Ask</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#proof">Proof</a></li>
+        <li><a href="#agents">Agents</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="container">
+    <div>
+      <h1>Was he a PEP that day?</h1>
+      <p class="lead">A director quit as minister in 2019. You onboard him in 2020.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#how">See how it works</a>
+      </div>
+    </div>
+
+    <form class="panel ask" id="ask" novalidate>
+      <p class="ask-intro">Ask about a person or a company. Every answer shows its path, its dates and the sentence it came from.</p>
+      <fieldset class="seg" id="kind">
+        <legend class="visually-hidden">What do you want to check</legend>
+        <input type="radio" name="kind" id="kind-role" value="role" checked>
+        <label for="kind-role">Role check</label>
+        <input type="radio" name="kind" id="kind-media" value="media">
+        <label for="kind-media">Adverse media</label>
+      </fieldset>
+      <div class="ask-row">
+        <label class="label" for="question" id="question-label">Your question</label>
+        <textarea class="field" id="question" name="question" rows="4" maxlength="1000" required></textarea>
+        <p class="help" id="kind-hint"></p>
+      </div>
+      <div class="ask-bottom">
+        <div class="ask-date">
+          <label class="label" for="as-of">As of (optional)</label>
+          <input class="field" type="date" id="as-of" name="as_of">
+        </div>
+        <button class="btn btn--primary" type="submit" id="submit">Run check</button>
+      </div>
+      <div class="tries">
+        <p class="label">Try one of these</p>
+        <ul id="tries"></ul>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="result container" id="result" aria-live="polite" hidden>
+  <article class="panel card">
+    <header class="card-head">
+      <p class="asked" id="asked"></p>
+      <span class="chip" id="kind-chip"></span>
+    </header>
+    <div class="answer" id="answer" aria-busy="false">
+      <p class="label">Answer</p>
+      <p class="answer-value" id="answer-value"></p>
+      <p class="answer-why" id="answer-why" hidden></p>
+      <div class="asof-bar">
+        <div class="ask-date">
+          <label class="label" for="card-as-of">As of</label>
+          <input class="field" type="date" id="card-as-of">
+        </div>
+        <button class="btn btn--small" type="button" id="clear-as-of" hidden>Use the question’s own date</button>
+        <p class="asof-state" id="asof-state"></p>
+      </div>
+    </div>
+    <div class="seams">
+      <section class="block" aria-labelledby="path-title">
+        <h2 class="label" id="path-title">Path</h2>
+        <p class="help">How the answer connects in the graph.</p>
+        <div class="chains" id="chains"></div>
+      </section>
+      <section class="block" aria-labelledby="records-title">
+        <h2 class="label" id="records-title">Records</h2>
+        <p class="help">Each record keeps its dates and the sentence it came from.</p>
+        <ol class="records" id="records"></ol>
+      </section>
+    </div>
+    <section class="timeline" id="timeline" aria-labelledby="timeline-title" hidden>
+      <h2 class="label" id="timeline-title">Dates for <span id="timeline-name"></span></h2>
+      <p class="help" id="timeline-help">Drag the line, or use the arrow keys, to ask as of another day.</p>
+      <div class="tl-scroll"><div class="tl" id="tl"></div></div>
+    </section>
+    <footer class="seams meter" id="meter"></footer>
+  </article>
+</section>
+
+<section class="section how" id="how">
+  <div class="container">
+    <div class="section-head">
+      <h2>Answers come with receipts</h2>
+      <p class="lead">Vector search finds a paragraph that sounds right, not the one for the right year.</p>
+    </div>
+    <ol class="trail">
+      <li class="step">
+        <h3>Read</h3>
+        <p>Each page becomes dated facts, each with its source sentence.</p>
+        <div class="panel reading">
+          <p class="quote"><mark>He became Bishop of Hereford in 1634, Norwich in 1635, and Ely in 1638.</mark></p>
+        </div>
+      </li>
+      <li class="step">
+        <h3>Link</h3>
+        <p>Facts join in one graph. An answer is a path through it.</p>
+        <div class="panel reading">
+          <div class="chain">
+            <span class="node node--person"><b>Matthew Wren</b><span>person</span></span>
+            <span class="edge"><span>position held</span><i></i></span>
+            <span class="node"><b>Bishop of Hereford</b><span>role</span></span>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <h3>Ask as of a date</h3>
+        <p>Move the date and the answer moves. No record for that day, no answer. Example: UPS chief executive.</p>
+        <div class="panel seams pair">
+          <div class="reading">
+            <p class="measured">2010-06-01</p>
+            <p class="answer-value">Scott Davis</p>
+          </div>
+          <div class="reading">
+            <p class="measured">2016-01-01</p>
+            <p class="answer-value none">Not enough evidence</p>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section proof" id="proof">
+  <div class="container">
+    <div class="section-head">
+      <h2>Pilot numbers, with their error bars</h2>
+      <p class="lead">Same model for every method. The ranges overlap, so read the bars, not the ranks.</p>
+    </div>
+    <div class="bench" id="bench"><p class="muted">Loading the numbers.</p></div>
+    <noscript><p class="muted">The numbers load from /api/stats.</p></noscript>
+    <div class="proof-foot">
+      <p>Every number is rerun by <code>make eval</code>. The full test split replaces these.</p>
+      <div class="proof-links">
+        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a>
+        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it/tree/main/bench">Benchmark folder</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section agents" id="agents">
+  <div class="container">
+    <div class="section-head">
+      <h2>Use it from your own agent</h2>
+      <p class="lead">Dossier is also an MCP server. Add the endpoint to any MCP client.</p>
+    </div>
+    <div class="seams bento">
+      <div class="endpoint">
+        <p class="label">Endpoint</p>
+        <code id="mcp-url">/mcp</code>
+        <div><button class="btn btn--small" type="button" id="copy-mcp">Copy the address</button></div>
+      </div>
+      <ul class="tools">
+        <li><code>check_role(name, date)</code><span>The role held on a date, with its sources.</span></li>
+        <li><code>ask_media(question, as_of)</code><span>A news question that needs several articles.</span></li>
+        <li><code>entity_timeline(name, as_of)</code><span>Every dated record for one name.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <div>
+      <a class="brand" href="#top">Dossier</a>
+      <p>KYC screening with receipts, built on HydraDB and SelfGraph for the Prove It hackathon.</p>
+    </div>
+    <div>
+      <p class="label">Project</p>
+      <ul>
+        <li><a href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a></li>
+        <li><a href="https://github.com/kunalgoesbyken/hydra-prove-it/tree/main/bench">Benchmark folder</a></li>
+        <li><a href="/api/docs">API reference</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="label">Built on</p>
+      <ul>
+        <li><a href="https://github.com/hydra-db/hydradb">HydraDB</a></li>
+        <li><a href="https://github.com/hydra-db/selfgraph">SelfGraph</a></li>
+      </ul>
+    </div>
+    <p class="foot-legal">Pilot build. An answer is evidence for an analyst to review, not a decision.</p>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>
