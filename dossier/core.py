@@ -36,7 +36,9 @@ async def _open():
     exf = os.path.join(RESULTS, GRAPHS["media"] + ".extractions.json")
     if os.path.exists(exf): ex = json.load(open(exf, encoding="utf-8"))
     G = mh.Graph(g_media, [a for a in arts if a["aid"] in ex], ex, TextEmbedding(mh.CONFIG["embed_model"]))
-    return dict(role=g_role, media=G)
+    pf = os.path.join(RESULTS, GRAPHS["role"] + ".pages.json")
+    src = tq.Pages(json.load(open(pf, encoding="utf-8")) if os.path.exists(pf) else {})
+    return dict(role=g_role, media=G, src=src)
 
 def state():
     with _glock:
@@ -49,26 +51,35 @@ def _usage(*us):
 
 def _node(e): return {"id": str(e["id"]), "name": e["name"], "type": e["type"]}
 
+def _check(text, limit, kind, as_of):
+    import datetime as dt
+    if not isinstance(text, str) or not text.strip() or len(text) > limit: raise ValueError("bad text")
+    if kind not in ("role", "media"): raise ValueError("bad kind")
+    if as_of: dt.date.fromisoformat(as_of)
+
 def ask(question, kind, as_of=None):
+    _check(question, 1000, kind, as_of)
     t0 = time.time(); S = state()
     if kind == "role":
         ptxt, pu = gemini(tq.PARSE, question, 300)
         try: pq = tq.parse_json(ptxt)
         except Exception: pq = {}
-        if as_of and not pq.get("from"): pq.update(mode="point", **{"from": as_of, "to": None})
-        res = _run(tq.graph_context(S["role"], pq))
+        if as_of: pq.update(mode="point", **{"from": as_of, "to": None})
+        res = _run(tq.graph_context(S["role"], pq, question, S["src"], "Dx"))
         if len(res) < 4:
             i, o, c = _usage(pu)
-            return dict(answer="Not enough evidence in the graph.", abstained=True, path=[], records=[], why=res[2], parse=pq,
+            reason = {"entity_not_found": "No one by that name is in the graph.", "no_overlap": "The graph has no record that covers that date."}.get(res[2], "The graph has no record that answers this.")
+            return dict(answer=reason, abstained=True, path=[], records=[], why=res[2], parse=pq,
                         latency_ms=round((time.time() - t0) * 1000), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
         subj, shown, why, ctx = res
         ans, au = gemini(tq.ANSWER_SYSTEM, tq.answer_user(ctx, question), 60)
         i, o, c = _usage(pu, au)
-        page = shown[0]["props"].get("page") if shown else None
+        page = S["src"].by_title.get(subj.name)
         path = [{"from": {"id": str(subj.id), "name": subj.name, "type": subj.type}, "rel": t["props"].get("relation"),
                  "to": {"id": str(t["object_id"]), "name": t["object"], "type": t["object_type"]}} for t in shown]
         recs = [tq.record(t, t["props"].get("page") or page or "") for t in shown]
-        return dict(answer=ans, abstained=tq.is_abstain(ans), path=path, records=recs, why=why, parse=pq, context_tokens=ntok(ctx),
+        ab = tq.is_abstain(ans)
+        return dict(answer="The records found do not settle this for that date." if ab else ans, abstained=ab, path=path, records=recs, why=why, parse=pq, context_tokens=ntok(ctx),
                     latency_ms=round((time.time() - t0) * 1000), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
     ptxt, pu = gemini(mh.PARSE, question, 300)
     try: pq = mh.parse_json(ptxt)
@@ -89,20 +100,22 @@ def ask(question, kind, as_of=None):
         for ev in evs or [{"text": G.ex[aid]["parsed"].get("summary") or a["title"], "quote": "", "date": None}]:
             recs.append(dict(text=ev.get("text", ""), start=ev.get("date") or a["published_at"][:10], end=None, quote=ev.get("quote") or "",
                              source_id=aid, source_title=a["title"], source_url=a["url"], published_at=a["published_at"][:10], publisher=a["source"]))
-    return dict(answer=ans, abstained=mh.is_abstain(ans), path=path, records=recs, why=reason, parse=pq, context_tokens=ntok(ctx),
+    ab = mh.is_abstain(ans)
+    return dict(answer="The articles found do not settle this." if ab else ans, abstained=ab, path=path, records=recs, why=reason, parse=pq, context_tokens=ntok(ctx),
                 latency_ms=round((time.time() - t0) * 1000), tokens_in=i, tokens_out=o, cost_usd=c, model=LIVE_MODEL)
 
 def entity(name, kind, as_of=None):
+    _check(name, 200, kind, as_of)
     S = state()
     if kind == "role":
         subj = _run(tq.resolve(S["role"], name))
-        if subj is None: return dict(entity=None, records=[])
+        if subj is None: raise LookupError(name)
         ts = _run(tq.tenures_of(S["role"], subj))
         ts.sort(key=lambda t: t["props"].get("start_text") or "9999")
         return dict(entity={"id": str(subj.id), "name": subj.name, "type": subj.type}, records=[tq.record(t, t["props"].get("page") or "") for t in ts])
     G = S["media"]
     e = _run(G.find(name))
-    if e is None: return dict(entity=None, records=[])
+    if e is None: raise LookupError(name)
     arts = _run(G.via(e.id, "MENTIONS"))
     recs = []
     for a_ in arts:

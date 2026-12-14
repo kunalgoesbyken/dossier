@@ -315,6 +315,9 @@ async def run_graph(rows, pages, glean, graph_name, fresh, modes=("D",)):
     t0 = time.time()
     exts = {e["page"]: e for e in pmap(lambda p: extract(p, pages[p], glean), list(pages))}
     t_ext = time.time() - t0
+    os.makedirs(RESULTS, exist_ok=True)
+    json.dump({k: dict(parsed=v["parsed"]) for k, v in exts.items() if "parsed" in v}, open(os.path.join(RESULTS, graph_name + ".extractions.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(pages, open(os.path.join(RESULTS, graph_name + ".pages.json"), "w", encoding="utf-8"), ensure_ascii=False)
     g, spec = await open_graph(graph_name, SCHEMA, fresh=fresh)
     t1 = time.time()
     ing = await ingest(g, pages, exts) if fresh else dict(skipped=True)
