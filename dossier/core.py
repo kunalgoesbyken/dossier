@@ -196,6 +196,11 @@ def parse_question(system, parse_json, question):
         return {}, usage
 
 
+def as_of_question(name, relation, as_of):
+    topic = "position" if not relation or relation in ("position held", "other") else relation
+    return f"What was {name}'s {topic} on {as_of}?"
+
+
 def ask(question, kind, as_of=None):
     question = check_text(question, MAX_QUESTION, "question")
     as_of = check_date(as_of)
@@ -215,7 +220,8 @@ def ask_role(question, as_of):
         why = found[2]
         return reply(started, [parse_usage], answer=ROLE_GAPS.get(why, ROLE_NO_RECORD), abstained=True, path=[], graph_path=[], records=[], why=why, parse=parsed)
     subject, tenures, why, context = found
-    answer, answer_usage = gemini(tq.ANSWER_SYSTEM, tq.answer_user(context, question), 60)
+    asked = as_of_question(subject.name, parsed.get("relation"), as_of) if as_of else question
+    answer, answer_usage = gemini(tq.ANSWER_SYSTEM, tq.answer_user(context, asked), 60)
     verified = quote_checker(S["src"].pages)
     page = S["src"].by_title.get(subject.name) or ""
     hit = next((t for t in tenures if t["object"].lower() in answer.lower()), tenures[0]) if tenures else None
