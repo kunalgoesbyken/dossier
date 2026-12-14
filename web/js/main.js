@@ -3,6 +3,7 @@ import { mountLookup } from "./lookup.js";
 import { mountAsk } from "./ask.js";
 import { mountResults } from "./results.js";
 import { mountAgents } from "./agents.js";
+import { mountHeadline } from "./headline.js";
 
 const PANELS = [
   ["case", mountCase],
@@ -51,6 +52,20 @@ function openFromHash() {
   document.getElementById("app").scrollIntoView();
 }
 
+function openPanel(name, eventName, detail) {
+  selectTab(name);
+  document.getElementById("app").scrollIntoView();
+  requestAnimationFrame(() => document.dispatchEvent(new CustomEvent(eventName, { detail })));
+}
+
+function wireHero() {
+  document.getElementById("hero-sample").addEventListener("click", () => openPanel("case", "dossier:sample"));
+  document.getElementById("hero-own").addEventListener("click", () => openPanel("case", "dossier:add"));
+  document.addEventListener("dossier:ask", (event) => {
+    if (!event.detail.routed) openPanel("ask", "dossier:ask", { ...event.detail, routed: true });
+  });
+}
+
 function wireMenu() {
   const button = document.getElementById("menu-btn");
   const nav = document.getElementById("site-nav");
@@ -77,8 +92,10 @@ function mountPanels() {
 document.documentElement.classList.add("js");
 wireTabs();
 wireMenu();
+wireHero();
 openFromHash();
 addEventListener("hashchange", openFromHash);
 mountPanels();
 mountResults(document.getElementById("results"));
+mountHeadline(document.getElementById("proof"));
 mountAgents(document.getElementById("agents"));

@@ -143,7 +143,20 @@ const askNote = (res, ctx) => {
   return lines.join('\n');
 };
 
+const missingTerms = (res) => (Array.isArray(res.missing_terms) ? res.missing_terms.filter(Boolean) : []);
+
+const cannotAnswer = (res) => Boolean(res.cannot_answer) || missingTerms(res).length > 0;
+
+const cannotAnswerHead = (res) => {
+  const terms = missingTerms(res);
+  return [
+    h('h2', { class: 'ak-answer', text: 'The file cannot answer this' }),
+    h('p', { class: 'lk-explain', text: terms.length ? `Nothing in the file mentions: ${terms.join(', ')}.` : 'Nothing in the file covers what the question asks about.' }),
+  ];
+};
+
 const answerHead = (res) => {
+  if (cannotAnswer(res)) return cannotAnswerHead(res);
   if (!res.abstained) return [h('h2', { class: 'ak-answer', text: res.answer })];
   const reason = (res.answer || '').trim();
   const why = reason && reason.toLowerCase() !== NO_EVIDENCE.toLowerCase() ? reason : 'Dossier found nothing it can cite, so it does not guess.';
@@ -237,7 +250,7 @@ export function mountAsk(container) {
     paintTimeline(res, ctx, hosts, timelineAbort.signal);
     return h(
       'section',
-      { class: 'lk-result', dataset: { say: res.abstained ? NO_EVIDENCE : res.answer } },
+      { class: 'lk-result', dataset: { say: cannotAnswer(res) ? 'The file cannot answer this' : res.abstained ? NO_EVIDENCE : res.answer } },
       h('p', { class: 'ak-asked muted' }, ctx.question, ' ', h('span', { class: 'tag', text: KINDS[ctx.kind].label })),
       answerHead(res),
       proofBlock(res),
@@ -273,6 +286,14 @@ export function mountAsk(container) {
     ui.hint.textContent = kind.hint;
     fillExamples(examples, ui.kind.value, fill);
   };
+
+  document.addEventListener('dossier:ask', (event) => {
+    const { routed, kind, question, as_of: asOf } = event.detail;
+    if (!routed || !KINDS[kind]) return;
+    ui.kind.value = kind;
+    setKind();
+    fill({ question, as_of: asOf });
+  });
 
   ui.kind.addEventListener('change', setKind);
   ui.question.addEventListener('input', () => {

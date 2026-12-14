@@ -5,6 +5,7 @@ import itertools
 import json
 import logging
 import os
+import re
 import secrets
 import string
 import threading
@@ -621,6 +622,22 @@ async def every_record(graph, case, subject):
     return subject, tenures, "all_records", tq.clip_tokens("\n".join(lines), tq.CAP)
 
 
+SCHEMA_COVER = {"type", "relation", "property", "schema_only"}
+
+
+def file_answerability(graph, S, case, question):
+    report = core.run_async(graph.check_answerable(question))
+    tenures = core.run_async(read_tenures(graph, case))
+    parts = [case["subject"], *(S["src"].pages.get(page, "") for page in case["by_source"])]
+    parts += [f'{t["object"]} {t["props"].get("relation") or ""}' for t in tenures]
+    words = lambda value: " " + " ".join(re.findall(r"\w+", value.casefold())) + " "
+    text = words(" ".join(parts))
+    terms = [t for t in report.terms if t.term.strip()]
+    missing = [t.term for t in terms if t.status not in SCHEMA_COVER and not t.term.isdigit() and words(t.term) not in text]
+    verdict = "not_answerable" if terms and len(missing) == len(terms) else "partial" if missing else "answerable"
+    return {"verdict": verdict, "missing": missing}
+
+
 def ask(case_id, question, as_of=None):
     started = time.time()
     case = find_case(check_case_id(case_id))
@@ -631,10 +648,9 @@ def ask(case_id, question, as_of=None):
     subject = core.run_async(case_subject(graph, case))
     if subject is None:
         return core.reply(started, [], case_id=case["id"], answer="This file has no documents yet.", abstained=True, cannot_answer=True, missing_terms=[], answerability=None, records=[], why="empty_file")
-    report = core.run_async(graph.check_answerable(question))
-    answerability = {"verdict": report.verdict, "missing": report.missing}
-    missing = list(report.missing)
-    if report.verdict == "not_answerable":
+    answerability = file_answerability(graph, S, case, question)
+    missing = answerability["missing"]
+    if answerability["verdict"] == "not_answerable":
         return core.reply(started, [], case_id=case["id"], answer="Nothing in this file covers that question.", abstained=True, cannot_answer=True, missing_terms=missing, answerability=answerability, records=[], why="not_answerable")
     parsed, parse_usage = core.parse_question(tq.PARSE, tq.parse_json, question)
     parsed["entity"] = case["scoped"]

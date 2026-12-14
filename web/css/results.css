@@ -15,6 +15,75 @@
   margin: 0;
 }
 
+.plot-note {
+  margin-block-start: var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.loses {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pairs {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pairs-note {
+  max-inline-size: var(--measure);
+}
+
+.pair-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-4);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.pair-q {
+  font-size: var(--text-sm);
+  line-height: var(--lh-snug);
+}
+
+.pair-a {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.pair-a dt {
+  font-size: var(--text-xs);
+}
+
+.pair-a dd {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.pair-win {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.pair-go {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (max-width: 40rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .forest {
   --name-col: 17rem;
   --value-col: 8.5rem;

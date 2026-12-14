@@ -33,8 +33,8 @@
     <nav class="site-nav" id="site-nav" aria-label="Sections">
       <a href="#app">Case file</a>
       <a href="#how">How it works</a>
-      <a href="#results">Results</a>
       <a href="#agents">Agents</a>
+      <a href="#results">Results</a>
       <a href="https://github.com/kunalgoesbyken/dossier" rel="noopener">GitHub</a>
     </nav>
   </div>
@@ -44,7 +44,12 @@
   <section class="hero">
     <div class="container">
       <h1>A dated timeline from a customer’s documents.</h1>
-      <p class="lead">Every role comes with the sentence it was read from. Where two documents disagree on a date, you see it.</p>
+      <p class="lead">Every role comes with the sentence it was read from.</p>
+      <div class="hero-actions">
+        <button class="btn btn--primary" type="button" id="hero-sample">Build the sample timeline</button>
+        <button class="btn" type="button" id="hero-own">Add your own documents</button>
+      </div>
+      <div class="proof-host" id="proof" hidden></div>
     </div>
   </section>
 
@@ -76,15 +81,15 @@
     </div>
   </section>
 
-  <section class="band" id="results" aria-labelledby="results-title">
-    <div class="container">
-      <h2 id="results-title">Results</h2>
-    </div>
-  </section>
-
   <section class="band" id="agents" aria-labelledby="agents-title">
     <div class="container">
       <h2 id="agents-title">Use it from your own agent</h2>
+    </div>
+  </section>
+
+  <section class="band" id="results" aria-labelledby="results-title">
+    <div class="container">
+      <h2 id="results-title">Results</h2>
     </div>
   </section>
 </main>

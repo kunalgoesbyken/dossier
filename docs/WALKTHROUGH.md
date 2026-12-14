@@ -37,8 +37,8 @@ Before you press record:
 ## 2:30 The numbers (screen, 30 s)
 
 - Scroll to Results. Say: TimeQA, the official hard test split, 3,078 questions, same model and same text for every method.
-- Dossier answers 47.3% right, hybrid search 39.1%, plain vector search 35.8%. The ranges are 95% intervals.
-- Analyst view: how often a method says "no role found" when the page has one. Dossier 18.9%, hybrid 37.4%, vector 46.0%. Lower is better.
+- Dossier answers 47.0% right, hybrid search 39.1%, plain vector search 35.8%. The ranges are 95% intervals.
+- Analyst view: how often a method says "no role found" when the page has one. Dossier 7.6%, hybrid 37.4%, vector 46.0%. Lower is better. The cost, shown under "Where it does not win": when there is no answer, Dossier says so less often.
 - Say the honest parts: graph facts alone tie on accuracy, the graph build adds cost, and on the secondary news benchmark MultiHop-RAG a stronger hybrid setup wins.
 - Say: every number is rerun by `make eval`, or offline from the cache with `make verify`.
 

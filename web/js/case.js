@@ -26,6 +26,11 @@ const HOLD_MS = 400;
 const AS_OF_DEBOUNCE_MS = 300;
 const COPIED_MS = 1800;
 const FIRST_ROWS = 8;
+const CHANGE_GROUPS = [
+  ["added", "Added"],
+  ["revised", "Revised"],
+  ["retired", "Retired"],
+];
 const NO_TEXT = "No readable text was found.";
 const SCAN_MESSAGE = "This PDF is a scan; paste the text instead.";
 const NO_ROLES = "Read, but no role with a date was found.";
@@ -165,6 +170,9 @@ export function mountCase(container) {
     asOfError: "",
     asOfLoading: false,
     seen: new Set(),
+    history: [],
+    changes: { key: null, byDoc: {} },
+    stepIndex: null,
     itemCount: 0,
     spoken: "",
   };
@@ -198,12 +206,70 @@ export function mountCase(container) {
   const asOfInput = h("input", { class: "field", type: "date", id: "case-as-of", value: state.asOf, "aria-label": "As of date", onchange: onAsOfInput });
   const todayButton = h("button", { class: "btn", type: "button", text: "Today", onclick: () => setAsOf(todayLocal(), true) });
   const toolbar = h("div", { class: "tl-toolbar" }, modeControl, h("div", { class: "tl-asof" }, h("label", { for: "case-as-of", text: "As of" }), h("span", { class: "field-row" }, asOfInput, todayButton)));
-  const emptyBox = h("div", { class: "case-empty" }, h("button", { class: "btn", type: "button", text: "Load the sample file", onclick: () => loadSample(true) }));
+  const emptyBox = h(
+    "div",
+    { class: "case-empty" },
+    h("p", { class: "case-empty-text", text: "Start with the sample case, a synthetic customer with a few documents. Or add your own on the left." }),
+    h("button", { class: "btn", type: "button", text: "Build the sample timeline", onclick: () => loadSample(true) })
+  );
+  const historySection = h("section", { class: "case-section case-history", "aria-labelledby": "history-title" });
   const answer = h("section", { class: "case-answer", "aria-label": "What the documents say on this date" });
   const conflicts = h("section", { class: "case-section", "aria-labelledby": "conflicts-title" });
   const entriesSection = h("section", { class: "case-section", "aria-labelledby": "entries-title" });
   const noteSection = h("section", { class: "case-section", "aria-labelledby": "note-title" });
-  const main = h("div", { class: "case-main" }, errorBox, summary, scope, toolbar, timeline.el, emptyBox, answer, conflicts, entriesSection, noteSection);
+  const askInput = h("input", { class: "field", type: "text", id: "case-ask-q", maxlength: "300", placeholder: "Which roles were held in March 2016?", autocomplete: "off" });
+  const askButton = h("button", { class: "btn", type: "submit", text: "Ask" });
+  const askResult = h("div", { class: "case-ask-result", "aria-live": "polite" });
+  const askSection = h(
+    "section",
+    { class: "case-section case-ask", "aria-labelledby": "case-ask-title" },
+    h("h3", { id: "case-ask-title", text: "Ask this file" }),
+    h("p", { class: "muted", text: "Answers come only from this file's dated entries. If the file does not mention what you ask about, it says so without calling a model." }),
+    h("form", { class: "field-row", onsubmit: (event) => { event.preventDefault(); askFile(); } }, h("label", { for: "case-ask-q", class: "sr-only", text: "Question about this file" }), askInput, askButton),
+    askResult
+  );
+  const main = h("div", { class: "case-main" }, errorBox, emptyBox, summary, historySection, scope, toolbar, timeline.el, answer, askSection, conflicts, entriesSection, noteSection);
+
+  function askRecord(entry) {
+    return h("li", null, h("p", null, h("span", { class: "num", text: `[${entry.n}] ` }), `${roleName(entry)}${entry.organisation ? `, ${entry.organisation}` : ""}, ${entryPeriod(entry)}`, h("span", { class: "muted", text: ` (${entry.doc_label})` })), quoteBlock(entry));
+  }
+
+  function askView(res) {
+    if (res.cannot_answer) {
+      const missing = (res.missing_terms || []).filter(Boolean);
+      return [h("p", { class: "answer-line", text: "This file cannot answer that." }), h("p", { class: "muted", text: missing.length ? `Not found in any document in this file: ${missing.join(", ")}. No model was called.` : "No model was called." })];
+    }
+    const records = res.records || [];
+    return [h("p", { class: "answer-line", text: res.answer }), records.length ? h("ol", { class: "rule-list" }, records.map(askRecord)) : null];
+  }
+
+  async function askFile() {
+    const question = askInput.value.trim();
+    if (!state.id || question.length < 3) return;
+    askButton.disabled = true;
+    clear(askResult);
+    askResult.append(h("p", { class: "muted", text: "Reading the file." }));
+    try {
+      const res = await api(`/api/case/${encodeURIComponent(state.id)}/ask`, { method: "POST", body: { question } });
+      clear(askResult);
+      askResult.append(...askView(res).filter(Boolean));
+    } catch (error) {
+      clear(askResult);
+      const box = h("div", { class: "notice" });
+      showError(box, friendly(error), askFile);
+      askResult.append(box);
+    } finally {
+      askButton.disabled = false;
+    }
+  }
+
+  function renderAsk() {
+    askSection.hidden = !state.view || Boolean(state.run);
+    if (askSection.dataset.case !== String(state.id)) {
+      askSection.dataset.case = String(state.id);
+      clear(askResult);
+    }
+  }
 
   const drawerTitle = h("h3", { class: "drawer-title", tabindex: "-1" });
   const drawerBody = h("div", { class: "drawer-body" });
@@ -222,6 +288,8 @@ export function mountCase(container) {
   watchDocScroll();
   renderAll();
   boot();
+  document.addEventListener("dossier:sample", () => (state.id ? reveal(title) : loadSample(true)));
+  document.addEventListener("dossier:add", focusAdder);
 
   function watchDocScroll() {
     const query = matchMedia("(max-width: 60rem)");
@@ -284,6 +352,8 @@ export function mountCase(container) {
   }
 
   function adopt(view) {
+    state.history = view.history || [];
+    state.stepIndex = null;
     state.id = view.case_id;
     state.view = { ...view, as_of: null };
     state.subject = view.subject;
@@ -299,6 +369,8 @@ export function mountCase(container) {
     state.selectedId = null;
     state.openConflicts = new Set();
     state.seen = new Set();
+    state.history = [];
+    state.stepIndex = null;
     state.tableAll = false;
     state.confirmDelete = false;
     state.asOf = todayLocal();
@@ -463,6 +535,8 @@ export function mountCase(container) {
       state.starting = false;
       state.id = view.case_id;
       state.view = view;
+      state.history = view.history || [];
+      state.stepIndex = null;
       state.subject = view.subject;
       renderAll();
       return true;
@@ -477,8 +551,8 @@ export function mountCase(container) {
 
   async function boot() {
     const saved = readSaved();
-    if (saved && (await restoreCase(saved))) return;
-    await loadSample(false, saved ? "The server restarted and your earlier file is gone. The sample file is shown instead." : "");
+    if (!saved || (await restoreCase(saved))) return;
+    await loadSample(false, "The server restarted and your earlier file is gone. The sample file is shown instead.");
   }
 
   async function deleteCase() {
@@ -505,6 +579,36 @@ export function mountCase(container) {
     adder.focusStart();
   }
 
+  function knownAtParam() {
+    const step = state.stepIndex == null ? null : state.history[state.stepIndex];
+    return step?.known_at ? `&known_at=${encodeURIComponent(step.known_at)}` : "";
+  }
+
+  function caseUrl() {
+    return `/api/case/${encodeURIComponent(state.id)}?as_of=${encodeURIComponent(state.asOf)}${knownAtParam()}`;
+  }
+
+  async function goToStep(index) {
+    if (isBusy() || !state.id) return;
+    const previous = state.stepIndex;
+    state.stepIndex = index === state.history.length - 1 ? null : index;
+    state.asOfController?.abort();
+    state.starting = true;
+    showError(errorBox, "");
+    renderControls();
+    try {
+      const view = await api(caseUrl());
+      state.starting = false;
+      state.view = view;
+      renderAll();
+    } catch (error) {
+      state.starting = false;
+      state.stepIndex = previous;
+      renderControls();
+      showError(errorBox, friendly(error), () => goToStep(index));
+    }
+  }
+
   async function loadAsOf() {
     if (!state.id || !state.view || isBusy() || !validDate(state.asOf)) return;
     state.asOfController?.abort();
@@ -514,7 +618,7 @@ export function mountCase(container) {
     state.asOfLoading = true;
     renderAnswer();
     try {
-      const view = await api(`/api/case/${encodeURIComponent(state.id)}?as_of=${encodeURIComponent(state.asOf)}`, { signal: controller.signal });
+      const view = await api(caseUrl(), { signal: controller.signal });
       const before = publicKey();
       state.view = { ...state.view, as_of: view.as_of, public_roles: view.public_roles || state.view.public_roles };
       state.asOfLoading = false;
@@ -630,9 +734,11 @@ export function mountCase(container) {
     renderHead();
     renderRail();
     renderSummary();
+    renderHistory();
     renderScope();
     renderChart();
     renderAnswer();
+    renderAsk();
     renderConflicts();
     renderEntries();
     renderNote();
@@ -643,6 +749,7 @@ export function mountCase(container) {
     renderControls();
     renderRail();
     renderSummary();
+    renderHistory();
     renderAnswer();
   }
 
@@ -653,6 +760,8 @@ export function mountCase(container) {
     copyButton.disabled = !state.view || busy;
     addButton.disabled = busy;
     emptyBox.hidden = has || Boolean(state.pending.length) || state.starting;
+    toolbar.hidden = !emptyBox.hidden;
+    timeline.el.hidden = !emptyBox.hidden;
     emptyBox.querySelector("button").disabled = busy;
     adder.syncCase({ has, subjectKnown: has || Boolean(state.pending.length), busy, docs: state.view ? state.view.documents.length : 0 });
     renderDeleteSlot(busy);
@@ -684,7 +793,7 @@ export function mountCase(container) {
   function renderHead() {
     const name = state.view ? state.view.subject : state.subject;
     title.textContent = name || "Case file";
-    subtitle.textContent = state.sample ? "Synthetic sample" : state.id ? "Your file" : name ? "" : "Add a document or load the sample to begin.";
+    subtitle.textContent = state.sample ? "Synthetic sample" : state.id ? "Your file" : "";
     subtitle.hidden = !subtitle.textContent;
   }
 
@@ -749,6 +858,75 @@ export function mountCase(container) {
     const base = `${plural(dated, "dated entry", "dated entries")} from ${plural(docs.length, "document", "documents")}.`;
     if (found.length) return `${base} ${plural(found.length, "possible date conflict", "possible date conflicts")} for analyst review.`;
     return docs.length > 1 ? `${base} No date conflicts found between these documents.` : base;
+  }
+
+  function changeText(item) {
+    if (typeof item === "string") return item;
+    const where = item?.organisation && item.organisation !== item.object ? `, ${item.organisation}` : "";
+    const end = item?.end || (item?.end_state === "present" ? "present" : "end not stated");
+    return item?.object ? `${item.object}${where}, ${item.start || "start not stated"} to ${end}` : "";
+  }
+
+  async function loadChanges() {
+    const key = `${state.id}:${state.history.length}`;
+    if (!state.id || state.changes.key === key) return;
+    state.changes = { key, byDoc: {} };
+    try {
+      const data = await api(`/api/case/${encodeURIComponent(state.id)}/changes`);
+      if (state.changes.key !== key) return;
+      state.changes = { key, byDoc: Object.fromEntries((data.history || []).map((step) => [step.doc_id, step.changes])) };
+      renderHistory();
+    } catch {
+      return;
+    }
+  }
+
+  function changeItems(changes, key) {
+    const text = changeText;
+    return (Array.isArray(changes?.[key]) ? changes[key] : []).map(text).filter(Boolean);
+  }
+
+  function changesBlock(step) {
+    const doc = (state.view?.documents || []).find((item) => item.doc_id === step.doc_id);
+    const changes = step.changes || doc?.changes || state.changes.byDoc[step.doc_id];
+    const groups = CHANGE_GROUPS.map(([key, label]) => [label, changeItems(changes, key)]).filter(([, items]) => items.length);
+    if (!groups.length) return null;
+    return h(
+      "div",
+      { class: "changes" },
+      h("h4", { text: `What ${step.label} changed` }),
+      h("dl", { class: "change-list" }, groups.map(([label, items]) => h("div", null, h("dt", { text: label }), h("dd", null, h("ul", { class: "rule-list" }, items.map((item) => h("li", { text: item })))))))
+    );
+  }
+
+  function stepButton(step, index, active) {
+    return h(
+      "li",
+      null,
+      h(
+        "button",
+        { class: "step-btn", type: "button", "aria-pressed": String(active), disabled: isBusy(), onclick: () => goToStep(index) },
+        h("span", { class: "step-no num", text: String(index + 1) }),
+        h("span", { class: "step-label", text: step.label }),
+        step.known_at ? h("span", { class: "muted num", text: fmt.date(String(step.known_at).slice(0, 10)) }) : null
+      )
+    );
+  }
+
+  function renderHistory() {
+    clear(historySection);
+    const steps = state.history;
+    historySection.hidden = steps.length < 2 || !state.view;
+    if (historySection.hidden) return;
+    loadChanges();
+    const active = state.stepIndex == null ? steps.length - 1 : state.stepIndex;
+    const earlier = state.stepIndex != null;
+    historySection.append(
+      h("h3", { id: "history-title", text: "What the file knew, one document at a time" }),
+      h("p", { class: "muted", text: earlier ? `Showing the file as it stood after ${steps[active].label}. Later documents are not included.` : "Pick a document to see the file as it stood right after it was added." }),
+      h("ol", { class: "step-list" }, steps.map((step, index) => stepButton(step, index, index === active))),
+      changesBlock(steps[active])
+    );
   }
 
   function renderSummary() {

@@ -69,7 +69,7 @@
 }
 
 .hero {
-  padding-block: var(--space-6) var(--space-4);
+  padding-block: var(--space-7) var(--space-5);
 }
 
 .hero h1 {
@@ -81,6 +81,25 @@
   margin-block-start: var(--space-2);
   color: var(--muted);
   font-size: var(--text-md);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.proof {
+  max-inline-size: 80ch;
+  margin-block-start: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.proof strong {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
 }
 
 .panels {
@@ -191,10 +210,8 @@
 }
 
 .config-code {
-  padding: var(--space-4);
-  border: var(--hairline) solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--panel);
+  padding-block: var(--space-4);
+  border-block: var(--hairline) solid var(--rule);
   overflow-x: auto;
   line-height: var(--lh-body);
 }

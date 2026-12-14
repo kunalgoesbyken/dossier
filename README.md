@@ -6,7 +6,7 @@ Dossier reads those documents and builds one dated timeline of roles, directorsh
 
 It works for any customer, not only famous ones: it reads what the customer hands you. Public sources such as Wikipedia, and paid data vendors, plug in as optional sources.
 
-**Why the benchmark is the product.** TimeQA measures one skill: reading a dated role out of text and answering "what did this person hold on this date". The Customer file runs that same step on the customer's own documents. On TimeQA's official test split, Dossier missed a dated record 18.9% of the time, against 37.4% for hybrid search and 46.0% for vector search, with the same LLM.
+**Why the benchmark is the product.** TimeQA measures one skill: reading a dated role out of text and answering "what did this person hold on this date". The Customer file runs that same step on the customer's own documents. On TimeQA's official test split, with the same LLM, Dossier answered 47.0% right against 39.1% for hybrid search, and missed a dated record 7.6% of the time against 37.4% for hybrid search and 46.0% for vector search. The price: it says "no record" less often when there truly is none (see Results).
 
 Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph).
 
@@ -19,7 +19,7 @@ Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [Se
 
 The live app runs on one free GitHub Codespace behind a free tunnel, so it has no uptime guarantee. If a link does not load, try the other one; the graphs reload at startup and a cold start takes about 6 minutes.
 
-Reading a new document or asking a question calls a Gemini model on the free tier, which has daily and per-minute limits. When the first model is limited the app falls back to a second one; if both are limited the page shows an error and you can try again in a minute. The sample case is stored with its model output, so it loads without a model call.
+Reading a new document or asking a question calls a Gemini model on the free tier, which has daily and per-minute limits. When the first model is limited the app falls back to Claude Haiku, the model the benchmark uses; if that also fails the page shows an error and you can try again in a minute. The sample case is stored with its model output, so it loads without a model call.
 
 ## Who it is for
 
@@ -55,24 +55,27 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 |---|---|---|---|
 | Plain vector RAG | 35.8% (34.0 to 37.5) | $0.0017 | 0.5 s |
 | Hybrid: BM25 + dense + cross-encoder rerank | 39.1% (37.4 to 40.9) | $0.0017 | 1.4 s |
-| **Dossier: graph facts + linked source page** | **47.3% (45.6 to 49.0)** | $0.0029, or $0.0098 with the graph build | 1.5 s |
+| **Dossier: graph facts ranked by date match + linked source page** | **47.0% (45.2 to 48.7)** | $0.0028, or $0.0096 with the graph build | 1.3 s |
 | Ablation: the same page, graph facts removed | 39.3% (37.6 to 41.1) | $0.0029 | 1.4 s |
 | Full page given (oracle, not retrieval) | 39.4% (37.6 to 41.1) | $0.0038 | 0.4 s |
 
+Dossier is 7.8 points above the hybrid (95% range +5.8 to +9.7; right on 590 questions the hybrid missed, wrong on 349 it got; McNemar p = 3.4e-15) and 11.2 points above plain vector RAG (p = 1.9e-25).
+
 **What this means for an analyst** (same rows, "Screening view" in the report):
 
-| Method | Missed a record: said "no role found" when the page has one (2,613 answerable questions) | Right on one-date questions, the form of a PEP check (1,411) |
-|---|---|---|
-| Plain vector RAG | 46.0% (44.0 to 47.9) | 34.9% |
-| Hybrid + rerank | 37.4% (35.4 to 39.2) | 37.6% |
-| **Dossier** | **18.9% (17.3 to 20.4)** | **46.2%** |
+| Method | Missed a record: said "no role found" when the page has one (2,613 answerable) | Said "no record" when there is none (465 unanswerable) | Right on one-date questions, the form of a PEP check (1,411) |
+|---|---|---|---|
+| Plain vector RAG | 46.0% (44.0 to 47.9) | 71.0% | 34.9% |
+| Hybrid + rerank | 37.4% (35.4 to 39.2) | 60.2% | 37.6% |
+| **Dossier** | **7.6% (6.7 to 8.7)** | 25.6% | **45.5%** |
 
-A missed record is the costly error in screening: a role the documents or pages state, reported as "nothing found". Dossier halves it (graph facts alone miss even fewer, 15.5%). The trade-off, also in the report: on the 465 questions with no gold answer, Dossier correctly says "no record" 49% of the time against the hybrid's 60%, so it sends more answers to the analyst to check, each with its quote.
+A missed record is the costly error in screening: a role the documents state, reported as "nothing found". Dossier misses one in 13; the hybrid misses one in 3. **The trade-off is real:** when the page holds no answer, Dossier still offers its closest dated role three times out of four, where the hybrid says "no record" 60% of the time. For screening we chose to show the analyst a candidate with its quote rather than a false "nothing found", but it means more answers to check.
 
-- Against the hybrid, Dossier alone was right on 499 questions and the hybrid alone on 248 (McNemar p = 2.6e-20).
-- The gain comes from the graph: the same source passages without the dated facts score the same as the hybrid.
-- Graph facts alone score 47.3%, a tie with Dossier (p = 1.0). The linked page is kept because it lets the answer quote a full sentence, not because it scores higher.
+- **The gain comes from the graph.** The same source passages with the dated facts removed score 39.3%, the same as the hybrid (Dossier +7.6 points, p = 2.1e-14).
+- **The ranking step did not raise accuracy.** Our first version (graph facts + page, no date ranking) scored 47.3%, a tie (p = 0.68). Ranking facts by how well their dates cover the question cut missed records from 18.9% to 7.6%, and that is why it is the shipped version.
+- For context, the TimeQA paper's best fine-tuned reader (FiD) scored 46.8% on hard test. Different setup (trained on TimeQA, no LLM), so this is not a head-to-head.
 - The graph build (one LLM pass over every page) cost $21.16. The "with the graph build" figure spreads it over the 3,078 questions.
+- Accuracy by question form (one date, between, before, after) is in the report. Dossier leads the hybrid on all four.
 
 **Secondary: MultiHop-RAG adverse-media questions** (news articles, 2,516 questions, no official split, same LLM):
 
@@ -96,7 +99,7 @@ The full table, p95 latencies, token counts and the MultiHop-RAG run are in [`re
 
 ## Fairness
 
-- **TimeQA hard, official test split** (BSD-3). All design choices were made on the dev split. The test split was run once, then rerun once after fixing one truncated extraction, with no design change.
+- **TimeQA hard, official test split** (BSD-3). All design choices were made on the dev split. The first test run (Actions run [49289893197](https://github.com/kunalgoesbyken/dossier/actions/runs/49289893197)) scored the first version. After it, we added date ranking, designed on dev only from the TimeQA task definition and question-to-program work such as QAaP. We picked the shipped arm on dev (run [49403313860](https://github.com/kunalgoesbyken/dossier/actions/runs/49403313860): first version 41.9%, ranked + page 47.5%) and committed that choice ([96a30ca](https://github.com/kunalgoesbyken/dossier/commit/96a30ca)) before the test run finished ([49403357871](https://github.com/kunalgoesbyken/dossier/actions/runs/49403357871)). On test it tied the first version, and both rows are reported.
 - **MultiHop-RAG** (609 news articles, ODC-BY) ships one evaluation file and no split, so we report the questions left after removing the 40 we used to debug, and label it secondary.
 - **Baselines** see the same text: plain vector RAG (bge-small) and a strong hybrid (BM25 + dense, RRF, cross-encoder rerank, title prefix).
 - **Statistics:** 95% bootstrap intervals and paired McNemar tests on every comparison.
