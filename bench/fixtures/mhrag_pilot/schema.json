@@ -1,0 +1,18 @@
+{
+  "entities": [
+    {"name": "Article", "properties": [
+      {"name": "title", "type": "string"}, {"name": "published_at", "type": "datetime"}, {"name": "source", "type": "string"},
+      {"name": "author", "type": "string"}, {"name": "category", "type": "string"}, {"name": "url", "type": "string"}, {"name": "summary", "type": "string"}]},
+    {"name": "Publisher"},
+    {"name": "Person"}, {"name": "Org"}, {"name": "Place"}, {"name": "Product"}, {"name": "Other"},
+    {"name": "Event", "properties": [
+      {"name": "text", "type": "string"}, {"name": "date", "type": "string"}, {"name": "quote", "type": "string"}, {"name": "article", "type": "string"}]}
+  ],
+  "relations": [
+    {"type": "PUBLISHED_BY", "from": {"types": ["Article"]}, "to": {"types": ["Publisher"]}},
+    {"type": "MENTIONS", "from": {"types": ["Article"]}, "to": {"types": ["Person", "Org", "Place", "Product", "Other"]}},
+    {"type": "REPORTS", "from": {"types": ["Article"]}, "to": {"types": ["Event"]}},
+    {"type": "ACTOR", "from": {"types": ["Event"]}, "to": {"types": ["Person", "Org", "Place", "Product", "Other"]}},
+    {"type": "TARGET", "from": {"types": ["Event"]}, "to": {"types": ["Person", "Org", "Place", "Product", "Other"]}}
+  ]
+}

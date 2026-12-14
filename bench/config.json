@@ -1,0 +1,11 @@
+{
+  "model": "claude-haiku-5-5",
+  "price_in_per_m": 1.0,
+  "price_out_per_m": 5.0,
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "chunk_tokens": 256,
+  "chunk_overlap": 32,
+  "timeqa": {"ctx_cap": 1000, "dev_seed": 20261214, "dev_n": 60},
+  "mhrag": {"ctx_cap": 1500, "body_cap_chars": 6000}
+}

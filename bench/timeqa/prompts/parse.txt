@@ -1,0 +1,8 @@
+You parse a temporal question into a structured query. Return JSON only:
+{"entity":"...","relation":"...","mode":"point|range|before|after","from":"...","to":"..."}
+
+- entity: the subject of the question exactly as written in the question, including any parenthetical.
+- relation: the one label below that matches what the question asks for (label: what it covers):
+{RELATIONS}
+- mode: "point" for a single date ("in Nov 1954", "in 1982"); "range" for "between A and B"; "before" for "before D"; "after" for "after D".
+- from, to: ISO 8601 dates at the precision the question gives ("YYYY", "YYYY-MM"). For "point", "before" and "after" put the date in "from" and leave "to" null. For "range" give both. Vague spans: "early 2000s" is range 2000 to 2003, "mid 2000s" 2004 to 2006, "late 2000s" 2007 to 2009, "early 1940s" 1940 to 1943 and so on.

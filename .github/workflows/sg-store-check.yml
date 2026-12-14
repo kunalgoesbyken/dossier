@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - scripts/sg_store_check.py
-      - bench/fixtures/timeqa_pilot/**
+      - bench/fixtures/**
       - .github/workflows/sg-store-check.yml
 jobs:
   check:
@@ -34,12 +34,16 @@ jobs:
             -e GRAPH_USAGE_REPORT_ENABLED=false \
             ghcr.io/hydra-db/hydradb:0.5.0
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:9090/readyz && break; sleep 2; done
-      - run: python scripts/sg_store_check.py --dump sg_check.json
+      - name: timeqa fixture
+        run: python scripts/sg_store_check.py --fixture bench/fixtures/timeqa_pilot --dump sg_check_timeqa.json
+      - name: mhrag fixture
+        if: always()
+        run: python scripts/sg_store_check.py --fixture bench/fixtures/mhrag_pilot --dump sg_check_mhrag.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sg-check
-          path: sg_check.json
+          path: sg_check_*.json
           if-no-files-found: ignore
       - name: hydradb memory and logs
         if: always()
