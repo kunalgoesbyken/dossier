@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dossier: KYC screening with receipts</title>
-<meta name="description" content="Screen a customer for public office. Enter a name and onboarding date and get the roles held that day, the exact source sentence and a case note.">
-<meta property="og:title" content="Dossier: KYC screening with receipts">
-<meta property="og:description" content="Role screening for KYC teams: the roles held on the onboarding date, with the source sentence.">
+<title>Dossier: customer file timelines with receipts</title>
+<meta name="description" content="Add a customer's own documents and get a dated timeline of roles, with the exact source sentence for each and a flag where documents disagree on a date.">
+<meta property="og:title" content="Dossier: customer file timelines with receipts">
+<meta property="og:description" content="A dated timeline of a customer's roles built from their own documents, with the source sentence and date conflicts.">
 <meta name="theme-color" content="#1a1d21">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8b84a'/%3E%3Cpath d='M10 8h7a8 8 0 0 1 0 16h-7z' fill='none' stroke='%23231a05' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -17,37 +17,116 @@
 <body>
 <header class="nav">
   <div class="container">
-    <a class="brand" href="#top">Dossier</a>
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 8h7a8 8 0 0 1 0 16h-7z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg>Dossier</a>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#screen" data-mode="screen">Screen</a></li>
-        <li><a href="#workflow">How teams use it</a></li>
-        <li><a href="#source">Monitor</a></li>
+        <li><a href="#screen" data-mode="file">Customer file</a></li>
+        <li><a href="#workflow">How it works</a></li>
         <li><a href="#proof">Results</a></li>
         <li><a href="#agents">Agents</a></li>
       </ul>
     </nav>
-    <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a>
+    <a class="btn btn--small" href="https://github.com/kunalgoesbyken/dossier">Repository</a>
   </div>
 </header>
 
-<main id="top" data-mode="screen">
+<main id="top" data-mode="file">
 <section class="hero" id="screen">
   <div class="container">
-    <h1>Screen a customer for public office</h1>
-    <p class="lead">Enter a name and onboarding date. Get the roles held, with sources.</p>
+    <h1>Build a dated timeline from a customer’s documents</h1>
+    <p class="lead">Every role carries the sentence it came from. Where two documents disagree on a date, it tells you.</p>
 
     <fieldset class="seg seg--3 modes" id="modes">
       <legend class="visually-hidden">What do you want to do</legend>
-      <input type="radio" name="mode" id="mode-screen" value="screen" checked>
-      <label for="mode-screen">Screen a customer</label>
-      <input type="radio" name="mode" id="mode-batch" value="batch">
-      <label for="mode-batch">Screen a list</label>
+      <input type="radio" name="mode" id="mode-file" value="file" checked>
+      <label for="mode-file">Customer file</label>
+      <input type="radio" name="mode" id="mode-screen" value="screen">
+      <label for="mode-screen">Public figure lookup</label>
       <input type="radio" name="mode" id="mode-ask" value="ask">
       <label for="mode-ask">Ask a question</label>
     </fieldset>
 
-    <form class="ask" id="screen-form" data-panel="screen" novalidate>
+    <div class="file" data-panel="file">
+      <div id="case-top" hidden>
+        <div class="screen-row">
+          <div class="ask-row screen-name">
+            <label class="label" for="case-subject">Customer name</label>
+            <input class="field" type="text" id="case-subject" maxlength="200" autocomplete="off" placeholder="Jane Roe">
+          </div>
+          <button class="btn btn--primary" type="button" id="case-sample">Load the sample file</button>
+        </div>
+        <p class="help">Demo. Use the sample file or documents you are allowed to share. Files are kept in memory only and removed when the server restarts.</p>
+      </div>
+      <div class="file-bar" id="file-bar" hidden>
+        <p class="help" id="case-lock"></p>
+        <div class="file-bar-buttons">
+          <button class="btn btn--small" type="button" id="case-tools-toggle" aria-expanded="false" aria-controls="file-tools">Add a document</button>
+          <button class="btn btn--small" type="button" id="case-delete">Delete this file</button>
+        </div>
+      </div>
+
+      <div class="file-grid" id="file-tools" hidden>
+        <form class="doc-form" id="doc-form" novalidate>
+          <fieldset class="seg seg--3 srcs" id="doc-sources">
+            <legend class="visually-hidden">Where the document comes from</legend>
+            <input type="radio" name="doc-source" id="doc-src-paste" value="paste" checked>
+            <label for="doc-src-paste">Paste text</label>
+            <input type="radio" name="doc-source" id="doc-src-file" value="file">
+            <label for="doc-src-file">Upload file</label>
+            <input type="radio" name="doc-source" id="doc-src-url" value="url">
+            <label for="doc-src-url">From a web page</label>
+          </fieldset>
+          <div class="doc-fields">
+            <div class="ask-row">
+              <label class="label" for="doc-label">Document name</label>
+              <input class="field" type="text" id="doc-label" maxlength="120" autocomplete="off" placeholder="CV from the customer">
+            </div>
+            <div class="ask-row">
+              <label class="label" for="doc-kind">Kind</label>
+              <select class="field" id="doc-kind">
+                <option value="cv">CV</option>
+                <option value="employer_letter">Employer letter</option>
+                <option value="registry_extract">Registry extract</option>
+                <option value="annual_report">Annual report</option>
+                <option value="news">News article</option>
+                <option value="other" selected>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="ask-row" data-src="paste">
+            <label class="label" for="doc-text">Text</label>
+            <textarea class="field" id="doc-text" rows="7" aria-describedby="doc-count"></textarea>
+            <p class="measured source-count" id="doc-count"></p>
+          </div>
+          <div class="ask-row" data-src="file" hidden>
+            <label class="label" for="doc-file">File, .txt or .pdf, up to 2 MB</label>
+            <input class="field" type="file" id="doc-file" accept=".txt,.pdf,text/plain,application/pdf">
+          </div>
+          <div class="ask-row" data-src="url" hidden>
+            <label class="label" for="doc-url">Web page address, https only</label>
+            <input class="field" type="url" id="doc-url" autocomplete="off" placeholder="https://">
+          </div>
+          <p class="help is-error" id="case-error" role="alert" hidden></p>
+          <div class="source-actions">
+            <button class="btn" type="submit" id="doc-submit">Add document</button>
+            <p class="help">Reading one document takes 10 to 40 seconds.</p>
+          </div>
+        </form>
+
+        <div class="file-side" id="file-side" hidden>
+          <section class="docs-panel" id="docs-panel" aria-labelledby="docs-title">
+            <h2 class="label" id="docs-title">Documents in this file</h2>
+            <ul class="docs" id="docs"></ul>
+          </section>
+          <section class="docs-panel" id="sources-panel" aria-labelledby="sources-title" hidden>
+            <h2 class="label" id="sources-title">Sources</h2>
+            <ul class="docs" id="sources"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <form class="ask" id="screen-form" data-panel="screen" novalidate hidden>
       <div class="screen-row">
         <div class="ask-row screen-name">
           <label class="label" for="screen-name">Customer name</label>
@@ -57,8 +136,9 @@
           <label class="label" for="screen-date">Onboarding date</label>
           <input class="field" type="date" id="screen-date" name="as_of" required>
         </div>
-        <button class="btn btn--primary" type="submit" id="screen-submit">Screen</button>
+        <button class="btn btn--primary" type="submit" id="screen-submit">Look up</button>
       </div>
+      <p class="help">For people with a public record. Finds the roles held on a date from the graph and Wikipedia.</p>
       <p class="help is-error" id="screen-error" role="alert" hidden></p>
       <div class="eg" id="screen-examples" hidden>
         <p class="label">Try one</p>
@@ -66,17 +146,86 @@
       </div>
     </form>
 
-    <form class="ask" id="batch-form" data-panel="batch" novalidate hidden>
-      <div class="ask-row">
-        <label class="label" for="batch-text">One customer per line: name, then onboarding date as YYYY-MM-DD</label>
-        <textarea class="field" id="batch-text" name="rows" rows="6" spellcheck="false" aria-describedby="batch-errors" placeholder="Jane Roe, 2020-03-01"></textarea>
+    <details class="ask-date batch-more" id="batch-details" data-panel="screen" hidden>
+      <summary>Look up a list</summary>
+      <form class="ask" id="batch-form" novalidate>
+        <div class="ask-row">
+          <label class="label" for="batch-text">One customer per line: name, then onboarding date as YYYY-MM-DD</label>
+          <textarea class="field" id="batch-text" name="rows" rows="6" spellcheck="false" aria-describedby="batch-errors" placeholder="Jane Roe, 2020-03-01"></textarea>
+        </div>
+        <ul class="help is-error batch-errors" id="batch-errors" role="alert" hidden></ul>
+        <div class="batch-actions">
+          <button class="btn btn--primary" type="submit" id="batch-submit">Look up the list</button>
+          <p class="help">Up to 25 rows, looked up one at a time.</p>
+        </div>
+      </form>
+    </details>
+
+    <details class="ask-date batch-more" id="source-details" data-panel="screen" hidden>
+      <summary>Add a page</summary>
+      <p class="help">Paste a filing, article or profile and Dossier links its dated roles to the person, so the lookup above can find them.</p>
+      <form class="source-form" id="source-form" novalidate>
+            <div class="source-fields">
+              <div class="ask-row">
+                <label class="label" for="source-title">Who is the page about</label>
+                <input class="field" type="text" id="source-title" name="title" autocomplete="off" placeholder="John Bruton" required>
+              </div>
+              <div class="ask-row">
+                <label class="label" for="source-text">Text</label>
+                <textarea class="field" id="source-text" name="text" rows="10" aria-describedby="source-count source-error" required></textarea>
+                <p class="measured source-count" id="source-count"></p>
+              </div>
+              <p class="help is-error" id="source-error" role="alert" hidden></p>
+              <div class="source-actions">
+                <button class="btn btn--primary" type="submit" id="source-submit">Add to the graph</button>
+                <button class="btn" type="button" id="source-sample">Use a sample page</button>
+                <p class="help">Live additions reset when the demo restarts.</p>
+              </div>
+            </div>
+            <div class="source-steps">
+              <p class="label">Steps <span class="measured" id="source-elapsed"></span></p>
+              <ol class="pipeline" id="pipeline" aria-busy="false"></ol>
+              <p class="visually-hidden" id="source-status" role="status"></p>
+            </div>
+          </form>
+      <article class="card source-out" id="source-out" aria-labelledby="source-out-title" hidden>
+            <header class="card-head">
+              <h3 class="card-title" id="source-out-title"></h3>
+              <span class="chip" id="source-stamp"></span>
+            </header>
+            <section class="block facts" aria-labelledby="facts-title">
+              <h4 class="label" id="facts-title">Facts found <span class="chip" id="facts-count"></span></h4>
+              <div id="facts"></div>
+            </section>
+            <div class="seams entities">
+              <section class="block" aria-labelledby="names-created-title">
+                <h4 class="label" id="names-created-title">New in the graph <span class="chip" id="names-created-count"></span></h4>
+                <div id="names-created"></div>
+              </section>
+              <section class="block" aria-labelledby="names-matched-title">
+                <h4 class="label" id="names-matched-title">Already in the graph <span class="chip" id="names-matched-count"></span></h4>
+                <div id="names-matched"></div>
+              </section>
+            </div>
+            <footer class="seams meter" id="source-meter"></footer>
+            <div class="source-next" id="source-next">
+              <button class="btn btn--primary" type="button" id="source-ask"></button>
+              <button class="btn" type="button" id="source-changes">What changed</button>
+            </div>
+          </article>
+      <div class="changes" id="changes" aria-labelledby="changes-title" hidden>
+        <article class="card">
+          <header class="card-head">
+            <div class="card-title-box">
+              <h2 class="card-title" id="changes-title" tabindex="-1">What changed since the last check</h2>
+              <p class="asked" id="changes-for"></p>
+            </div>
+            <button class="btn btn--small" type="button" id="changes-close">Close</button>
+          </header>
+          <div class="seams changes-body" id="changes-body" aria-live="polite" aria-busy="false"></div>
+        </article>
       </div>
-      <ul class="help is-error batch-errors" id="batch-errors" role="alert" hidden></ul>
-      <div class="batch-actions">
-        <button class="btn btn--primary" type="submit" id="batch-submit">Screen the list</button>
-        <p class="help">Up to 25 rows, screened one at a time.</p>
-      </div>
-    </form>
+    </details>
 
     <form class="ask" id="ask" data-panel="ask" novalidate hidden>
       <fieldset class="seg" id="kind">
@@ -109,6 +258,59 @@
   </div>
 </section>
 
+<section class="result container" id="case-result" data-for="file" hidden>
+  <article class="panel card" id="case-card" aria-labelledby="case-title" aria-busy="false">
+    <header class="card-head">
+      <div class="card-title-box">
+        <h2 class="card-title" id="case-title" tabindex="-1"></h2>
+        <p class="asked" id="case-sub"></p>
+      </div>
+      <span class="chip" id="case-chip" hidden>Synthetic sample</span>
+    </header>
+    <div class="answer case-answer">
+      <div class="answer-main">
+        <p class="answer-value answer-value--plain" id="case-headline"></p>
+        <p class="measured" id="case-totals" hidden></p>
+        <p class="answer-why" id="case-disagree" hidden></p>
+      </div>
+      <div class="answer-cov">
+        <p class="coverage-limits" id="coverage-limits"></p>
+        <ul class="coverage-lines" id="coverage-lines"></ul>
+      </div>
+    </div>
+    <section class="block case-sec" id="conflicts-sec" aria-labelledby="conflicts-title" hidden>
+      <h3 class="case-h" id="conflicts-title">Documents disagree <span class="chip" id="conflicts-count"></span></h3>
+      <p class="help">Possible date conflicts, for analyst review.</p>
+      <ol class="conflicts" id="conflicts"></ol>
+    </section>
+    <section class="block case-sec" aria-labelledby="case-tl-title">
+      <h3 class="case-h" id="case-tl-title">Timeline</h3>
+      <div class="facts" id="case-timeline"></div>
+    </section>
+    <section class="block case-sec" aria-labelledby="asof-title">
+      <h3 class="case-h" id="asof-title">What did they hold on a date</h3>
+      <div class="ask-date-row">
+        <label class="label" for="case-as-of">As of</label>
+        <input class="field" type="date" id="case-as-of">
+      </div>
+      <div class="asof-out" id="asof-body" aria-live="polite" aria-busy="false"></div>
+    </section>
+    <section class="block case-sec" aria-labelledby="note-title">
+      <div class="note-head">
+        <h3 class="case-h" id="note-title">File note</h3>
+        <button class="btn btn--small" type="button" id="case-copy">Copy file note</button>
+      </div>
+      <p class="help">Plain text for the customer file. Assists analyst review.</p>
+      <pre class="note-text" id="case-note" tabindex="0"></pre>
+    </section>
+  </article>
+</section>
+
+<div class="work" id="case-work" role="status" hidden>
+  <span id="work-text"></span>
+  <span class="measured" id="work-clock" aria-hidden="true"></span>
+</div>
+
 <section class="result container" id="screen-result" data-for="screen" aria-live="polite" hidden>
   <article class="panel card" id="screen-card" aria-busy="false"></article>
 </section>
@@ -117,7 +319,7 @@
   <article class="panel card">
     <header class="card-head">
       <div class="card-title-box">
-        <h2 class="card-title" id="batch-title">Screened list</h2>
+        <h2 class="card-title" id="batch-title">List lookups</h2>
         <p class="asked" id="batch-progress" role="status"></p>
       </div>
       <div class="batch-buttons">
@@ -198,88 +400,16 @@
 <section class="section workflow" id="workflow">
   <div class="container">
     <div class="section-head">
-      <h2>Where it fits in a KYC review</h2>
-      <p class="lead">Banks and fintechs must know if a customer holds or held public office, and prove what they knew on the day.</p>
+      <h2>How a customer file works</h2>
+      <p class="lead">Onboarding and due diligence start from what the customer hands you. Dossier turns those documents into one dated timeline.</p>
     </div>
     <ol class="steps">
-      <li><h3>Onboard</h3><p>Screen a new customer or director. See the roles they held on the onboarding date, with sources.</p><a href="#screen" data-mode="screen">Screen a customer</a></li>
-      <li><h3>Monitor</h3><p>A filing or article arrives. Add it, and its dated roles join the graph.</p><a href="#source">Add a document</a></li>
-      <li><h3>Review</h3><p>At the periodic review, see only what the graph learned since the last screen.</p><a href="#source">See what changed</a></li>
-      <li><h3>Audit</h3><p>Copy a case note with the roles, the quotes, the sources and when the screen ran.</p><a href="#screen" data-mode="screen">Screen and copy a note</a></li>
+      <li><h3>Add</h3><p>Paste text, upload a file or give a web page. A CV, an employer letter, a registry extract, an annual report.</p><a href="#screen" data-mode="file">Load the sample file</a></li>
+      <li><h3>Read</h3><p>Each document becomes dated roles, directorships and jobs, every one with the sentence it came from.</p><a href="#case-result" data-mode="file">See the timeline</a></li>
+      <li><h3>Compare</h3><p>Where two documents give different dates for the same role, both quotes are shown side by side.</p><a href="#case-result" data-mode="file">See the disagreements</a></li>
+      <li><h3>Review</h3><p>Pick a date to see what they held that day. Roles that may be public office are marked, for analyst review. Copy the file note.</p><a href="#case-result" data-mode="file">Pick a date</a></li>
     </ol>
   </div>
-</section>
-
-<section class="section add-source" id="source">
-  <div class="container">
-    <div class="section-head">
-      <h2>A new document arrives</h2>
-      <p class="lead">Paste a filing, article or profile. Dossier reads the dated roles and links them to the person.</p>
-    </div>
-    <form class="panel seams source-form" id="source-form" novalidate>
-      <div class="source-fields">
-        <div class="ask-row">
-          <label class="label" for="source-title">Who is the page about</label>
-          <input class="field" type="text" id="source-title" name="title" autocomplete="off" placeholder="John Bruton" required>
-        </div>
-        <div class="ask-row">
-          <label class="label" for="source-text">Text</label>
-          <textarea class="field" id="source-text" name="text" rows="10" aria-describedby="source-count source-error" required></textarea>
-          <p class="measured source-count" id="source-count"></p>
-        </div>
-        <p class="help is-error" id="source-error" role="alert" hidden></p>
-        <div class="source-actions">
-          <button class="btn btn--primary" type="submit" id="source-submit">Add to the graph</button>
-          <button class="btn" type="button" id="source-sample">Use a sample page</button>
-          <p class="help">Live additions reset when the demo restarts.</p>
-        </div>
-      </div>
-      <div class="source-steps">
-        <p class="label">Steps <span class="measured" id="source-elapsed"></span></p>
-        <ol class="pipeline" id="pipeline" aria-busy="false"></ol>
-        <p class="visually-hidden" id="source-status" role="status"></p>
-      </div>
-    </form>
-
-    <article class="panel card source-out" id="source-out" aria-labelledby="source-out-title" hidden>
-      <header class="card-head">
-        <h3 class="card-title" id="source-out-title"></h3>
-        <span class="chip" id="source-stamp"></span>
-      </header>
-      <section class="block facts" aria-labelledby="facts-title">
-        <h4 class="label" id="facts-title">Facts found <span class="chip" id="facts-count"></span></h4>
-        <div id="facts"></div>
-      </section>
-      <div class="seams entities">
-        <section class="block" aria-labelledby="names-created-title">
-          <h4 class="label" id="names-created-title">New in the graph <span class="chip" id="names-created-count"></span></h4>
-          <div id="names-created"></div>
-        </section>
-        <section class="block" aria-labelledby="names-matched-title">
-          <h4 class="label" id="names-matched-title">Already in the graph <span class="chip" id="names-matched-count"></span></h4>
-          <div id="names-matched"></div>
-        </section>
-      </div>
-      <footer class="seams meter" id="source-meter"></footer>
-      <div class="source-next" id="source-next">
-        <button class="btn btn--primary" type="button" id="source-ask"></button>
-        <button class="btn" type="button" id="source-changes">What changed</button>
-      </div>
-    </article>
-  </div>
-</section>
-
-<section class="result container" id="changes" aria-labelledby="changes-title" hidden>
-  <article class="panel card">
-    <header class="card-head">
-      <div class="card-title-box">
-        <h2 class="card-title" id="changes-title" tabindex="-1">What changed since the last check</h2>
-        <p class="asked" id="changes-for"></p>
-      </div>
-      <button class="btn btn--small" type="button" id="changes-close">Close</button>
-    </header>
-    <div class="seams changes-body" id="changes-body" aria-live="polite" aria-busy="false"></div>
-  </article>
 </section>
 
 <section class="section proof" id="proof">
@@ -293,8 +423,8 @@
     <div class="proof-foot">
       <p>Every number is rerun by <code>make eval</code>. Rows in grey are references, not rivals.</p>
       <div class="proof-links">
-        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a>
-        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/hydra-prove-it/tree/main/bench">Benchmark folder</a>
+        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/dossier">Repository</a>
+        <a class="btn btn--small" href="https://github.com/kunalgoesbyken/dossier/tree/main/bench">Benchmark folder</a>
       </div>
     </div>
   </div>
@@ -313,7 +443,8 @@
         <div><button class="btn btn--small" type="button" id="copy-mcp">Copy the address</button></div>
       </div>
       <ul class="tools">
-        <li><code>screen_person(name, date)</code><span>Screen a customer: the roles held on a date, with quotes and sources.</span></li>
+        <li><code>case_timeline(case_id, as_of)</code><span>A customer file: the dated timeline, where documents disagree, and what they held on a date.</span></li>
+        <li><code>screen_person(name, date)</code><span>Look up a public figure: the roles held on a date, with quotes and sources.</span></li>
         <li><code>check_role(name, date)</code><span>The role held on a date, with its sources.</span></li>
         <li><code>ask_media(question, as_of)</code><span>A news question that needs several articles.</span></li>
         <li><code>entity_timeline(name, as_of)</code><span>Every dated record for one name.</span></li>
@@ -327,14 +458,14 @@
 <footer class="foot">
   <div class="container">
     <div>
-      <a class="brand" href="#top">Dossier</a>
-      <p>PEP and adverse media checks with receipts, built on HydraDB and SelfGraph for the Prove It hackathon.</p>
+      <a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 8h7a8 8 0 0 1 0 16h-7z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg>Dossier</a>
+      <p>Dated customer timelines with receipts, built on HydraDB and SelfGraph.</p>
     </div>
     <div>
       <p class="label">Project</p>
       <ul>
-        <li><a href="https://github.com/kunalgoesbyken/hydra-prove-it">Repository</a></li>
-        <li><a href="https://github.com/kunalgoesbyken/hydra-prove-it/tree/main/bench">Benchmark folder</a></li>
+        <li><a href="https://github.com/kunalgoesbyken/dossier">Repository</a></li>
+        <li><a href="https://github.com/kunalgoesbyken/dossier/tree/main/bench">Benchmark folder</a></li>
         <li><a href="/api/docs">API reference</a></li>
       </ul>
     </div>

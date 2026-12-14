@@ -47,7 +47,7 @@ const EXPLAIN = {
 const BAD_INPUT = "That input was not accepted. Check its length and try again.";
 const OFFLINE = "Could not reach the server. Check your connection and try again.";
 
-const state = { mode: "screen", screenToken: 0, screenRes: null, batch: null, examples: [], kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, checkedAt: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
+const state = { mode: "file", screenToken: 0, screenRes: null, batch: null, examples: [], kind: "role", question: "", asOf: null, token: 0, entityKey: null, tl: null, result: null, checkedAt: null, cover: null, source: null, sourceTimer: null, changesToken: 0, opener: null };
 const examplesCache = {};
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -74,14 +74,17 @@ async function failure(res) {
   if (typeof (body && body.detail) === "string") return body.detail;
   if (STATUS_TEXT[res.status]) return STATUS_TEXT[res.status];
   if (res.status === 422) return "Check what you typed and try again.";
+  if (res.status === 413) return "That is too large. Use a smaller file or less text.";
+  if (res.status === 404) return "That was not found.";
   if (res.status === 400) return BAD_INPUT;
   return "Something went wrong. Try again.";
 }
 
-async function api(path, options) {
+async function api(path, options = {}) {
   let res;
+  const headers = options.body instanceof FormData ? {} : { "content-type": "application/json" };
   try {
-    res = await fetch(path, { headers: { "content-type": "application/json" }, ...options });
+    res = await fetch(path, { headers, ...options });
   } catch {
     throw new Error(OFFLINE);
   }
@@ -438,7 +441,7 @@ function askNote(res) {
   const asked = [parse.from, parse.to].filter(Boolean).join(" to ");
   const rec = res.abstained ? null : proofRecord(res);
   const lines = [
-    "Dossier screening note",
+    "Dossier lookup note",
     `Checked: ${stamp(state.checkedAt)}`,
     `Check: ${KINDS[state.kind].label}`,
     `Subject: ${subjectOf(res) || "not found in the graph"}`,
@@ -466,7 +469,7 @@ const nameOf = (res) => (res.subject && res.subject.name) || res.query.name;
 function caseNote(res) {
   const origin = res.origin === "wikipedia" && res.fetched ? `read from Wikipedia: ${res.fetched.title}, ${res.fetched.url}` : "already in the graph";
   const lines = [
-    "Dossier screening note",
+    "Dossier lookup note",
     `Screened: ${stamp(res.screened_at)}`,
     `Customer: ${res.query.name}`,
     `Matched: ${res.subject ? `${res.subject.name} (${origin})` : "no match"}`,
@@ -811,7 +814,7 @@ function renderSource(data, title) {
   const subject = topSubject(facts);
   state.source = subject ? { subject, since: beforeMoment(data.screened_at) } : null;
   $("#source-out-title").textContent = title;
-  $("#source-stamp").textContent = `Screened ${stamp(data.screened_at)}`;
+  $("#source-stamp").textContent = `Read ${stamp(data.screened_at)}`;
   $("#facts-count").textContent = String(facts.length);
   $("#facts").replaceChildren(factsTable(facts));
   $("#names-created-count").textContent = String(created.length);
@@ -822,7 +825,7 @@ function renderSource(data, title) {
   renderMeter($("#source-meter"), [["Facts written", String(written)], ...tokenItems(data)]);
   $("#source-next").hidden = !subject;
   if (subject) {
-    $("#source-ask").textContent = `Screen ${subject}`;
+    $("#source-ask").textContent = `Look up ${subject}`;
     $("#source-ask").dataset.subject = subject;
   }
   $("#source-out").hidden = false;
@@ -1107,8 +1110,8 @@ const uniqueSources = (res) => [...new Map(res.held.map((rec) => [rec.source_url
 
 function rowSummary(row) {
   const res = row.res;
-  if (row.error) return { name: row.name, result: `Could not screen: ${row.error}`, roles: "", verified: "", sources: [] };
-  if (!res) return { name: row.name, result: row.running ? "Screening" : "Waiting", roles: "", verified: "", sources: [] };
+  if (row.error) return { name: row.name, result: `Could not look up: ${row.error}`, roles: "", verified: "", sources: [] };
+  if (!res) return { name: row.name, result: row.running ? "Looking up" : "Waiting", roles: "", verified: "", sources: [] };
   return { name: nameOf(res), result: res.headline, roles: res.held.map((rec) => rec.text).join("; ") || "None", verified: verifiedText(res), sources: uniqueSources(res) };
 }
 
@@ -1137,7 +1140,7 @@ function batchRow(row) {
 function batchDetail(row) {
   const res = row.res;
   if (row.error) return h("p", { class: "help is-error", text: row.error });
-  if (!res) return h("p", { class: "muted", text: "Not screened yet." });
+  if (!res) return h("p", { class: "muted", text: "Not looked up yet." });
   const explain = EXPLAIN[res.status];
   return h(
     "div",
@@ -1159,10 +1162,10 @@ const csvCell = (value) => {
 };
 
 function batchCsv(rows) {
-  const head = ["Name entered", "Name matched", "Onboarding date", "Result", "Roles on that date", "Role dates", "Verified", "Quotes", "Sources", "Screened at", "Matched from"];
+  const head = ["Name entered", "Name matched", "Onboarding date", "Result", "Roles on that date", "Role dates", "Verified", "Quotes", "Sources", "Looked up at", "Matched from"];
   const lines = rows.map((row) => {
     const res = row.res;
-    if (!res) return [row.name, "", row.asOf, `Could not screen: ${row.error || "not run"}`, "", "", "", "", "", "", ""];
+    if (!res) return [row.name, "", row.asOf, `Could not look up: ${row.error || "not run"}`, "", "", "", "", "", "", ""];
     return [
       row.name,
       res.subject ? res.subject.name : "",
@@ -1181,7 +1184,7 @@ function batchCsv(rows) {
 }
 
 function batchNotes(rows) {
-  return rows.map((row) => (row.res ? caseNote(row.res) : `Dossier screening note\nCustomer: ${row.name}\nOnboarding date: ${row.asOf}\nResult: could not screen. ${row.error || "Not run."}\n${DISCLAIMER}`)).join("\n\n");
+  return rows.map((row) => (row.res ? caseNote(row.res) : `Dossier lookup note\nCustomer: ${row.name}\nOnboarding date: ${row.asOf}\nResult: could not look up. ${row.error || "Not run."}\n${DISCLAIMER}`)).join("\n\n");
 }
 
 async function onBatchSubmit(event) {
@@ -1206,11 +1209,11 @@ async function onBatchSubmit(event) {
   for (const [i, row] of batch.rows.entries()) {
     if (state.batch !== batch) return;
     row.running = true;
-    progress.textContent = `Screening ${i + 1} of ${batch.rows.length}: ${row.name}`;
+    progress.textContent = `Looking up ${i + 1} of ${batch.rows.length}: ${row.name}`;
     renderBatch();
     try {
       row.res = await screenCall(row.name, row.asOf, (seconds) => {
-        progress.textContent = `Screening ${i + 1} of ${batch.rows.length}: waiting ${seconds} s for the rate limit`;
+        progress.textContent = `Looking up ${i + 1} of ${batch.rows.length}: waiting ${seconds} s for the rate limit`;
       });
     } catch (err) {
       row.error = err.message;
@@ -1219,7 +1222,7 @@ async function onBatchSubmit(event) {
     renderBatch();
   }
   const failed = batch.rows.filter((row) => row.error).length;
-  progress.textContent = `Screened ${batch.rows.length} of ${batch.rows.length}${failed ? `. ${failed} could not be screened` : ""}`;
+  progress.textContent = `Looked up ${batch.rows.length} of ${batch.rows.length}${failed ? `. ${failed} could not be looked up` : ""}`;
   submit.disabled = false;
   submit.setAttribute("aria-busy", "false");
   buttons.forEach((button) => {
@@ -1260,9 +1263,606 @@ function bindScreen() {
   $("#screen-name").addEventListener("input", () => showScreenError(""));
   $("#batch-form").addEventListener("submit", onBatchSubmit);
   $("#batch-text").addEventListener("input", () => showBatchErrors([]));
-  $("#batch-csv").addEventListener("click", () => saveFile("dossier-screening.csv", batchCsv(state.batch.rows), "text/csv"));
+  $("#batch-csv").addEventListener("click", () => saveFile("dossier-lookups.csv", batchCsv(state.batch.rows), "text/csv"));
   $("#batch-notes").addEventListener("click", (event) => copyText(event.currentTarget, batchNotes(state.batch.rows), "dossier-case-notes.txt", "Copy case notes"));
   loadScreenExamples();
+}
+
+const CASE_KEY = "dossier.case";
+const FILE_MAX = 2 * 1024 * 1024;
+const BUSY_WAIT = 5;
+const KIND_LABELS = { cv: "CV", employer_letter: "Employer letter", registry_extract: "Registry extract", annual_report: "Annual report", news: "News article", other: "Other" };
+const PUBLIC_TIP = "model-judged, confirm in the source";
+const GROUP_HELD = "Held on this date";
+const GROUP_UNKNOWN = "End not stated";
+const GROUP_UNKNOWN_HELP = "These started before this date and no document says they ended. They are not counted as held.";
+const GROUP_RECENT = "Ended within 12 months before this date (12 months is the minimum look-back in EU and UK rules; FATF says it is risk-based): for analyst review";
+const GROUP_RECENT_HELP = "Only roles that may be public office are listed here.";
+const FILE_DISCLAIMER = "This note assists analyst review. Documents are read as provided.";
+
+const fileState = { id: null, view: null, sample: false, busy: false, booting: true, tools: false, providers: [], asOfToken: 0, timer: null };
+
+const kindLabel = (kind) => KIND_LABELS[kind] || String(kind || "Other");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function entryPeriod(e) {
+  if (e.start && e.end_state === "present") return `${e.start} to present`;
+  if (e.start && e.end) return `${e.start} to ${e.end}`;
+  if (e.start) return `from ${e.start}`;
+  if (e.end) return `until ${e.end}`;
+  return "undated";
+}
+
+const endNote = (e) => (e.start && e.end_state === "unknown" ? "end not stated" : null);
+const isPublic = (e) => Boolean(fileState.view && (fileState.view.public_roles || []).includes(e.entry_id));
+const isDated = (e) => Boolean(e.start || e.end);
+
+function publicMark() {
+  return h("span", { class: "chip chip--warn", tabindex: "0", title: PUBLIC_TIP }, "may be public office", h("span", { class: "visually-hidden", text: `, ${PUBLIC_TIP}` }));
+}
+
+const quoteChip = (e) => verifiedChip(e, "Quote found in source", "Quote not found in source");
+
+function quoteBlock(e) {
+  return e.quote ? h("p", { class: "quote" }, h("mark", { text: e.quote })) : h("p", { class: "quote quote--none", text: "No quoted sentence." });
+}
+
+function saveCase() {
+  try {
+    localStorage.setItem(CASE_KEY, JSON.stringify({ id: fileState.id, sample: fileState.sample }));
+  } catch {}
+}
+
+function readSavedCase() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CASE_KEY));
+    return saved && typeof saved.id === "string" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function forgetCase() {
+  try {
+    localStorage.removeItem(CASE_KEY);
+  } catch {}
+}
+
+function showCaseError(message) {
+  const box = $("#case-error");
+  box.textContent = message;
+  box.hidden = !message;
+  if (message) box.scrollIntoView({ behavior: "auto", block: "nearest" });
+}
+
+function syncFileControls() {
+  const has = Boolean(fileState.id);
+  const busy = fileState.busy;
+  const docs = fileState.view ? (fileState.view.documents || []).length : 0;
+  $("#case-top").hidden = has || fileState.booting;
+  $("#file-bar").hidden = !has;
+  $("#file-tools").hidden = fileState.booting || (has && !fileState.tools);
+  $("#file-tools").classList.toggle("is-solo", !has);
+  $("#file-side").hidden = !has;
+  $("#docs-panel").hidden = !docs;
+  $("#case-sample").disabled = busy || has;
+  $("#doc-submit").disabled = busy;
+  $("#case-delete").disabled = busy;
+  $("#case-subject").readOnly = has;
+  const toggle = $("#case-tools-toggle");
+  toggle.textContent = fileState.tools ? "Close the form" : "Add a document";
+  toggle.setAttribute("aria-expanded", String(fileState.tools));
+  $("#case-lock").textContent = has ? `${fileState.sample ? "Sample file" : "File"} for ${fileState.view.subject}, ${plural(docs, "document", "documents")} read.` : "";
+  $("#case-card").setAttribute("aria-busy", String(busy));
+  $("#doc-submit").setAttribute("aria-busy", String(busy));
+  renderSources();
+}
+
+function startWork(text) {
+  fileState.busy = true;
+  const bar = $("#case-work");
+  const clock = $("#work-clock");
+  $("#work-text").textContent = text;
+  bar.hidden = false;
+  const started = Date.now();
+  clock.textContent = "0 s";
+  clearInterval(fileState.timer);
+  fileState.timer = setInterval(() => {
+    clock.textContent = `${Math.round((Date.now() - started) / 1000)} s`;
+  }, 1000);
+  syncFileControls();
+}
+
+function stopWork() {
+  fileState.busy = false;
+  clearInterval(fileState.timer);
+  $("#case-work").hidden = true;
+  syncFileControls();
+}
+
+const setWork = (text) => {
+  $("#work-text").textContent = text;
+};
+
+async function caseCall(path, options) {
+  try {
+    return await api(path, options);
+  } catch (err) {
+    if (err.status === 409) {
+      setWork(`Another document is being read. Trying again in ${BUSY_WAIT} s.`);
+      await sleep(BUSY_WAIT * 1000);
+      return api(path, options);
+    }
+    if (err.status === 429) {
+      const seconds = Math.min(err.retryAfter || DEFAULT_WAIT, MAX_WAIT);
+      setWork(`Too many requests. Waiting ${seconds} s, then trying again.`);
+      await sleep(seconds * 1000);
+      return api(path, options);
+    }
+    throw err;
+  }
+}
+
+const jsonJob = (path, fields) => (id, subject) => [path, { method: "POST", body: JSON.stringify({ case_id: id, subject, ...fields }) }];
+
+function fileJob(file, fields) {
+  return (id, subject) => {
+    const form = new FormData();
+    if (id) form.set("case_id", id);
+    form.set("subject", subject);
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
+    form.set("file", file);
+    return ["/api/case/document/file", { method: "POST", body: form }];
+  };
+}
+
+const providerJob = (name) => (id) => ["/api/case/provider", { method: "POST", body: JSON.stringify({ case_id: id, provider: name }) }];
+
+function adopt(view, scroll) {
+  const first = !fileState.view;
+  fileState.id = view.case_id;
+  fileState.view = view;
+  saveCase();
+  renderCase();
+  syncFileControls();
+  if (first && scroll) $("#case-result").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+function loseCase(message) {
+  fileState.id = null;
+  fileState.view = null;
+  fileState.sample = false;
+  fileState.asOfToken++;
+  fileState.tools = false;
+  forgetCase();
+  $("#case-result").hidden = true;
+  renderDocs();
+  syncFileControls();
+  if (message) showCaseError(message);
+}
+
+async function runJobs(jobs, workText, lenient, scroll = true) {
+  const subject = fileState.view ? fileState.view.subject : $("#case-subject").value.trim();
+  showCaseError("");
+  startWork(workText(0, jobs.length));
+  let done = 0;
+  try {
+    for (const [i, job] of jobs.entries()) {
+      setWork(workText(i, jobs.length));
+      const [path, options] = job(fileState.id, subject);
+      adopt(await caseCall(path, options), scroll);
+      done++;
+    }
+    setWork("Checking the date");
+    await loadAsOf();
+    return true;
+  } catch (err) {
+    if (err.status === 404 && !lenient) loseCase("This file is no longer on the server. Add the documents again.");
+    else showCaseError(jobs.length > 1 ? `Stopped at document ${done + 1} of ${jobs.length}. ${err.message}` : err.message);
+    return false;
+  } finally {
+    stopWork();
+  }
+}
+
+async function loadSample(scroll = true) {
+  showCaseError("");
+  fileState.busy = true;
+  let sample;
+  try {
+    sample = await api("/api/case/sample");
+  } catch (err) {
+    fileState.busy = false;
+    showCaseError(err.message);
+    return;
+  }
+  fileState.busy = false;
+  $("#case-subject").value = sample.subject;
+  fileState.sample = true;
+  const jobs = sample.documents.map((d) => jsonJob("/api/case/document", { label: d.label, kind: d.kind, text: d.text }));
+  const ok = await runJobs(jobs, (i, n) => `Reading document ${i + 1} of ${n}`, false, scroll);
+  if (!ok && !fileState.id) fileState.sample = false;
+}
+
+function pickJob() {
+  const source = document.querySelector('input[name="doc-source"]:checked').value;
+  const kind = $("#doc-kind").value;
+  const label = $("#doc-label").value.trim();
+  if (source === "paste") {
+    const text = $("#doc-text").value.trim();
+    if (!text) return { error: "Paste the text first.", focus: "#doc-text" };
+    return { job: jsonJob("/api/case/document", { label: label || "Pasted text", kind, text }) };
+  }
+  if (source === "file") {
+    const file = $("#doc-file").files[0];
+    if (!file) return { error: "Choose a .txt or .pdf file first.", focus: "#doc-file" };
+    if (file.size > FILE_MAX) return { error: "That file is over 2 MB. Use a smaller one.", focus: "#doc-file" };
+    return { job: fileJob(file, { label: label || file.name, kind }) };
+  }
+  const url = $("#doc-url").value.trim();
+  if (!url) return { error: "Type the web page address first.", focus: "#doc-url" };
+  let host = "Web page";
+  try {
+    host = new URL(url).hostname;
+  } catch {}
+  return { job: jsonJob("/api/case/document/url", { label: label || host, kind, url }) };
+}
+
+async function onDocSubmit(event) {
+  event.preventDefault();
+  if (fileState.busy) return;
+  if (!fileState.view && !$("#case-subject").value.trim()) {
+    showCaseError("Type the customer’s name first.");
+    $("#case-subject").focus();
+    return;
+  }
+  const picked = pickJob();
+  if (picked.error) {
+    showCaseError(picked.error);
+    $(picked.focus).focus();
+    return;
+  }
+  fileState.tools = true;
+  const ok = await runJobs([picked.job], () => "Reading the document");
+  if (!ok) return;
+  $("#doc-label").value = "";
+  $("#doc-text").value = "";
+  $("#doc-file").value = "";
+  $("#doc-url").value = "";
+  updateDocCount();
+}
+
+async function addFromSource(provider) {
+  if (fileState.busy || !fileState.id) return;
+  await runJobs([providerJob(provider.name)], () => `Reading from ${provider.label}`, true);
+}
+
+async function deleteCase() {
+  const id = fileState.id;
+  if (!id || fileState.busy) return;
+  fileState.busy = true;
+  syncFileControls();
+  try {
+    await api(`/api/case/${encodeURIComponent(id)}`, { method: "DELETE" });
+  } catch (err) {
+    if (err.status !== 404) {
+      fileState.busy = false;
+      syncFileControls();
+      showCaseError(err.message);
+      return;
+    }
+  }
+  fileState.busy = false;
+  showCaseError("");
+  loseCase("");
+  $("#case-subject").value = "";
+  $("#case-subject").focus();
+}
+
+async function loadAsOf() {
+  const id = fileState.id;
+  if (!id || !fileState.view) return;
+  const date = $("#case-as-of").value;
+  const mine = ++fileState.asOfToken;
+  if (!validDate(date)) {
+    fileState.view.as_of = null;
+    renderAsOf();
+    renderNote();
+    return;
+  }
+  $("#asof-body").setAttribute("aria-busy", "true");
+  $("#asof-body").replaceChildren(h("p", { class: "answer-busy", text: "Checking the date." }));
+  try {
+    const view = await api(`/api/case/${encodeURIComponent(id)}?as_of=${encodeURIComponent(date)}`);
+    if (mine !== fileState.asOfToken) return;
+    fileState.view.as_of = view.as_of;
+    fileState.view.public_roles = view.public_roles || fileState.view.public_roles;
+    renderCase();
+  } catch (err) {
+    if (mine !== fileState.asOfToken) return;
+    if (err.status === 404) {
+      loseCase("This file is no longer on the server. Add the documents again.");
+      return;
+    }
+    $("#asof-body").replaceChildren(h("p", { class: "help is-error", role: "alert", text: err.message }));
+  } finally {
+    if (mine === fileState.asOfToken) $("#asof-body").setAttribute("aria-busy", "false");
+  }
+}
+
+async function restoreCase(saved) {
+  fileState.sample = Boolean(saved.sample);
+  const date = $("#case-as-of").value;
+  startWork("Loading your file");
+  try {
+    const view = await api(`/api/case/${encodeURIComponent(saved.id)}${validDate(date) ? `?as_of=${date}` : ""}`);
+    $("#case-subject").value = view.subject;
+    adopt(view, false);
+  } catch (err) {
+    if (err.status === 404) loseCase("Your earlier file is no longer on the server.");
+    else showCaseError(err.message);
+  } finally {
+    stopWork();
+  }
+}
+
+async function boot() {
+  const saved = readSavedCase();
+  if (saved) await restoreCase(saved);
+  else await loadSample(false);
+  fileState.booting = false;
+  syncFileControls();
+}
+
+function docItem(d) {
+  return h(
+    "li",
+    { class: "doc" },
+    h("p", { class: "doc-name", text: d.label }),
+    h("p", { class: "help", text: `${kindLabel(d.kind)}, ${Number(d.chars).toLocaleString("en-US")} characters` }),
+    h("p", { class: "measured", text: `${plural(d.facts, "fact", "facts")}, ${d.dated} dated, ${plural(d.quotes_verified, "quote", "quotes")} found` })
+  );
+}
+
+function renderDocs() {
+  const docs = fileState.view ? fileState.view.documents || [] : [];
+  $("#docs").replaceChildren(...docs.map(docItem));
+}
+
+function sourceState(p) {
+  return p.configured ? "Ready" : `Needs ${(p.needs || []).join(", ")} on the server`;
+}
+
+function renderSources() {
+  const list = fileState.providers;
+  $("#sources-panel").hidden = !list.length;
+  const added = fileState.view && fileState.view.coverage && fileState.view.coverage.wikipedia === "added";
+  $("#sources").replaceChildren(
+    ...list.map((p) => {
+      const done = p.name === "wikipedia" && added;
+      const button = h("button", { class: "btn btn--small", type: "button", text: done ? "Added" : "Add from this source", "aria-label": `${done ? "Added from" : "Add from"} ${p.label}` });
+      button.disabled = fileState.busy || done;
+      button.addEventListener("click", () => addFromSource(p));
+      return h("li", { class: "doc" }, h("p", { class: "doc-name", text: p.label }), h("p", { class: "help", text: sourceState(p) }), p.configured ? h("div", null, button) : null);
+    })
+  );
+}
+
+async function loadProviders() {
+  try {
+    fileState.providers = await api("/api/providers");
+  } catch {
+    fileState.providers = [];
+  }
+  renderSources();
+}
+
+function conflictSide(e) {
+  return h("div", { class: "side" }, h("p", { class: "label", text: e.doc_label }), h("p", { class: "rec-dates", text: entryPeriod(e) }), quoteBlock(e), quoteChip(e));
+}
+
+function conflictItem(c) {
+  return h("li", { class: "conflict" }, h("p", { class: "conflict-plain", text: c.plain }), h("div", { class: "seams pair" }, conflictSide(c.a), conflictSide(c.b)));
+}
+
+function timelineTable(entries) {
+  if (!entries.length) return h("p", { class: "muted", text: "No dated entries yet." });
+  const heads = ["Period", "Role", "Organisation", "Document", "Quote"];
+  return h(
+    "div",
+    { class: "facts-wrap" },
+    h(
+      "table",
+      null,
+      h("thead", null, h("tr", null, heads.map((text) => h("th", { scope: "col", text })))),
+      h(
+        "tbody",
+        null,
+        entries.map((e) =>
+          h(
+            "tr",
+            null,
+            h("th", { scope: "row", "data-label": "Period" }, h("span", { class: "measured", text: entryPeriod(e) }), endNote(e) ? h("span", { class: "tl-note", text: endNote(e) }) : null),
+            h("td", { "data-label": "Role" }, h("span", { text: e.relation }), isPublic(e) ? publicMark() : null),
+            h("td", { "data-label": "Organisation", text: e.object }),
+            h("td", { "data-label": "Document", text: e.doc_label }),
+            h("td", { "data-label": "Quote" }, h("div", { class: "quote-cell" }, quoteBlock(e), quoteChip(e)))
+          )
+        )
+      )
+    )
+  );
+}
+
+function entryItem(e) {
+  return h(
+    "li",
+    { class: "rec" },
+    h("div", { class: "rec-head" }, h("span", { class: "rec-text", text: `${e.relation}: ${e.object}` }), h("span", { class: "rec-dates", text: entryPeriod(e) })),
+    isPublic(e) ? publicMark() : null,
+    quoteBlock(e),
+    h("p", { class: "source" }, quoteChip(e), h("span", { text: e.doc_label }))
+  );
+}
+
+function asOfGroups(block, byId) {
+  const pick = (ids) => (ids || []).map((id) => byId.get(id)).filter(Boolean);
+  return [
+    { title: GROUP_HELD, entries: pick(block.held) },
+    { title: GROUP_UNKNOWN, help: GROUP_UNKNOWN_HELP, entries: pick(block.unknown_end) },
+    { title: GROUP_RECENT, help: GROUP_RECENT_HELP, entries: pick(block.ended_recently) },
+  ].filter((g) => g.entries.length);
+}
+
+function renderAsOf() {
+  const view = fileState.view;
+  const box = $("#asof-body");
+  if (!view) return;
+  const block = view.as_of;
+  if (!block) {
+    box.replaceChildren(h("p", { class: "help", text: "Pick a date to see what the documents say they held that day." }));
+    return;
+  }
+  const byId = new Map((view.timeline || []).map((e) => [e.entry_id, e]));
+  box.replaceChildren(
+    h("p", { class: "answer-value answer-value--plain", text: block.headline }),
+    ...asOfGroups(block, byId).map((g) =>
+      h("section", { class: "group" }, h("h4", { class: "group-title", text: g.title }), g.help ? h("p", { class: "help", text: g.help }) : null, h("ol", { class: "records" }, g.entries.map(entryItem)))
+    )
+  );
+}
+
+function totalsText(view) {
+  const totals = view.totals || {};
+  const docs = totals.documents ?? (view.documents || []).length;
+  const ms = totals.latency_ms ?? (totals.seconds != null ? totals.seconds * 1000 : view.latency_ms);
+  const cost = totals.cost_usd ?? view.cost_usd;
+  if (!docs) return "";
+  let text = `${plural(docs, "document", "documents")} read`;
+  if (ms != null) text += ` in ${Math.round(ms / 1000)} s`;
+  if (cost != null) text += ` for $${Number(Number(cost).toFixed(4))}`;
+  return text;
+}
+
+function entryLines(e) {
+  const lines = [`${e.relation}: ${e.object}, ${entryPeriod(e)}${endNote(e) ? ", end not stated" : ""}${isPublic(e) ? ", may be public office (model-judged, confirm in the source)" : ""}`, `Document: ${e.doc_label}`];
+  if (e.quote) lines.push(`Quote: "${e.quote}" (${e.quote_verified ? "found word for word in the source" : "not found in the source"})`);
+  return lines;
+}
+
+function fileNote(view) {
+  const lines = ["Dossier file note", `Subject: ${view.subject}`, "", "Documents read"];
+  lines.push(...((view.coverage && view.coverage.lines) || []));
+  const totals = totalsText(view);
+  if (totals) lines.push(totals);
+  lines.push("", "Timeline");
+  const entries = view.timeline || [];
+  if (!entries.length) lines.push("No dated entries.");
+  entries.forEach((e, i) => {
+    const [first, ...rest] = entryLines(e);
+    lines.push(`${i + 1}. ${first}`, ...rest.map((line) => `   ${line}`));
+  });
+  lines.push("", "Possible date conflicts for analyst review");
+  const conflicts = view.conflicts || [];
+  if (!conflicts.length) lines.push("None found between these documents.");
+  conflicts.forEach((c) => {
+    lines.push(`- ${c.plain}`);
+    for (const e of [c.a, c.b]) lines.push(`   ${e.doc_label}: "${e.quote || "no quoted sentence"}" (${e.quote_verified ? "found word for word in the source" : "not found in the source"})`);
+  });
+  const block = view.as_of;
+  lines.push("", block ? `Held on ${block.date}` : "Held on the as-of date");
+  if (!block) lines.push("No date was set.");
+  else {
+    const byId = new Map(entries.map((e) => [e.entry_id, e]));
+    lines.push(block.headline);
+    for (const g of asOfGroups(block, byId)) {
+      lines.push(`${g.title}:`);
+      g.entries.forEach((e) => {
+        const [first, ...rest] = entryLines(e);
+        lines.push(`- ${first}`, ...rest.map((line) => `   ${line}`));
+      });
+    }
+  }
+  lines.push("", "Not searched", (view.coverage && view.coverage.limits) || "", "", FILE_DISCLAIMER, `Generated: ${stamp(new Date().toISOString())}`);
+  return lines.join("\n");
+}
+
+function renderNote() {
+  const view = fileState.view;
+  if (view) $("#case-note").textContent = fileNote(view);
+}
+
+function renderCase() {
+  const view = fileState.view;
+  const section = $("#case-result");
+  section.hidden = !view;
+  renderDocs();
+  if (!view) return;
+  const entries = view.timeline || [];
+  const conflicts = view.conflicts || [];
+  const coverage = view.coverage || {};
+  const dated = entries.filter(isDated).length;
+  $("#case-title").textContent = view.subject;
+  $("#case-sub").textContent = "For analyst review. Documents are read as provided.";
+  $("#case-chip").hidden = !fileState.sample;
+  $("#case-headline").textContent = `${plural(dated, "dated entry", "dated entries")} from ${plural((view.documents || []).length, "document", "documents")}`;
+  const totals = totalsText(view);
+  $("#case-totals").textContent = totals;
+  $("#case-totals").hidden = !totals;
+  const disagree = $("#case-disagree");
+  disagree.textContent = conflicts.length ? `${plural(conflicts.length, "possible date conflict", "possible date conflicts")} between documents, for analyst review.` : "";
+  disagree.hidden = !conflicts.length;
+  $("#coverage-limits").textContent = coverage.limits || "";
+  $("#coverage-lines").replaceChildren(...(coverage.lines || []).map((line) => h("li", { text: line })));
+  const docCount = (view.documents || []).length;
+  $("#conflicts-sec").hidden = !conflicts.length && docCount < 2;
+  $("#conflicts-count").textContent = String(conflicts.length);
+  $("#conflicts").replaceChildren(
+    ...(conflicts.length ? conflicts.map(conflictItem) : [h("li", { class: "muted", text: "No date conflicts found between these documents." })])
+  );
+  $("#case-timeline").replaceChildren(timelineTable(entries));
+  renderAsOf();
+  renderNote();
+  renderSources();
+}
+
+function updateDocCount() {
+  const text = $("#doc-text");
+  const count = $("#doc-count");
+  count.textContent = `${text.value.length.toLocaleString("en-US")} / ${SOURCE_MAX.toLocaleString("en-US")}`;
+  count.classList.toggle("is-full", text.value.length >= SOURCE_MAX);
+}
+
+function setDocSource(kind) {
+  document.querySelectorAll("[data-src]").forEach((el) => {
+    el.hidden = el.dataset.src !== kind;
+  });
+  showCaseError("");
+}
+
+function bindCase() {
+  $("#case-as-of").value = new Date().toISOString().slice(0, 10);
+  $("#doc-text").maxLength = SOURCE_MAX;
+  $("#doc-text").addEventListener("input", () => {
+    updateDocCount();
+    showCaseError("");
+  });
+  $("#case-subject").addEventListener("input", () => showCaseError(""));
+  document.querySelectorAll('input[name="doc-source"]').forEach((input) => input.addEventListener("change", () => setDocSource(input.value)));
+  $("#case-sample").addEventListener("click", loadSample);
+  $("#doc-form").addEventListener("submit", onDocSubmit);
+  $("#case-delete").addEventListener("click", deleteCase);
+  $("#case-as-of").addEventListener("change", loadAsOf);
+  $("#case-copy").addEventListener("click", (event) => copyText(event.currentTarget, $("#case-note").textContent, "dossier-file-note.txt", "Copy file note"));
+  $("#case-tools-toggle").addEventListener("click", () => {
+    fileState.tools = !fileState.tools;
+    syncFileControls();
+    if (fileState.tools) $("#doc-label").focus();
+  });
+  updateDocCount();
+  syncFileControls();
+  loadProviders();
+  boot();
 }
 
 function pctText(value) {
@@ -1275,11 +1875,7 @@ function pValue(p) {
   return p < 0.001 ? "under 0.001" : p.toFixed(3);
 }
 
-function costCell(arm) {
-  const build = arm.cost_per_q_with_ingest;
-  const extra = build != null && build > arm.cost_per_q ? h("span", { class: "sub", text: `${money(build)} with graph build` }) : null;
-  return h("td", { class: "num", "data-label": "Cost per question" }, h("span", { text: money(arm.cost_per_q) }), extra);
-}
+const costCell = (arm) => h("td", { class: "num", "data-label": "Cost per question", text: money(arm.cost_per_q) });
 
 function armRow(arm, bench, headlineKey) {
   const total = arm.n || bench.n;
@@ -1296,13 +1892,14 @@ function armRow(arm, bench, headlineKey) {
       h(
         "div",
         { class: "score" },
-        h("span", { class: "score-text" }, `${correct}/${total}, ${pctText(arm.accuracy)}% `, h("span", { text: `(${pctText(arm.ci_low)} to ${pctText(arm.ci_high)})` })),
+        h("span", { class: "score-big", text: `${pctText(arm.accuracy)}%` }),
         h(
           "span",
           { class: "range", role: "img", "aria-label": `${pctText(arm.accuracy)} percent, range ${pctText(arm.ci_low)} to ${pctText(arm.ci_high)}` },
           h("i", { style: `left:${arm.ci_low * 100}%;width:${(arm.ci_high - arm.ci_low) * 100}%` }),
           h("b", { style: `left:${arm.accuracy * 100}%` })
-        )
+        ),
+        h("span", { class: "score-sub", text: `${pctText(arm.ci_low)} to ${pctText(arm.ci_high)}, ${correct.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}` })
       )
     ),
     h("td", { class: "num", "data-label": "Context tokens", text: Number(arm.ctx_tokens).toLocaleString("en-US") }),
@@ -1311,12 +1908,18 @@ function armRow(arm, bench, headlineKey) {
   );
 }
 
+function buildFootnote(bench) {
+  const arms = bench.arms.filter((arm) => arm.cost_per_q_with_ingest != null && arm.cost_per_q_with_ingest > arm.cost_per_q);
+  if (!arms.length) return null;
+  return h("p", { class: "help", text: `Cost per question once the graph build is counted: ${arms.map((arm) => `${arm.arm} ${money(arm.cost_per_q_with_ingest)}`).join("; ")}.` });
+}
+
 function testLines(bench, headlineKey) {
   const names = Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
   const lines = (bench.tests || []).map((t) =>
     h("li", { text: `Against ${names[t.vs] || t.vs}: Dossier alone was right on ${t.only_graph} questions, the other alone on ${t.only_baseline} (p ${t.p < 0.001 ? "" : "= "}${pValue(t.p)}).` })
   );
-  return lines.length ? h("div", { class: "bench-tests" }, h("p", { class: "label", text: "Paired tests on the same questions" }), h("ul", null, lines)) : null;
+  return lines.length ? h("details", { class: "bench-tests more" }, h("summary", { text: "Paired significance tests (McNemar)" }), h("ul", null, lines)) : null;
 }
 
 function screeningTable(bench, headlineKey) {
@@ -1326,7 +1929,8 @@ function screeningTable(bench, headlineKey) {
   return h(
     "div",
     { class: "bench-tests" },
-    h("p", { class: "label", text: `Screening view: a missed record is a person with a role the method said it could not find (${rows[0].answerable.toLocaleString("en-US")} answerable questions)` }),
+    h("p", { class: "label", text: "How often each method missed a dated record the question needed. Lower is better." }),
+    h("p", { class: "help", text: `${rows[0].answerable.toLocaleString("en-US")} answerable questions.` }),
     h(
       "div",
       { class: "bench-wrap" },
@@ -1375,7 +1979,7 @@ function renderStats(data) {
         ),
         h("tbody", null, bench.arms.map((arm) => armRow(arm, bench, headlineKey)))
       );
-      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table), testLines(bench, headlineKey), screeningTable(bench, headlineKey));
+      return h("article", { class: "panel bench-card" }, head, h("div", { class: "bench-wrap" }, table), buildFootnote(bench), testLines(bench, headlineKey), screeningTable(bench, headlineKey));
     })
   );
 }
@@ -1419,6 +2023,7 @@ $("#question").addEventListener("input", () => $("#kind-hint").classList.remove(
 $("#copy-case").addEventListener("click", copyCase);
 bindCardDate();
 bindScreen();
+bindCase();
 bindCopy();
 bindSource();
 setKind("role");

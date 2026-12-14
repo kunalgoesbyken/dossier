@@ -1,0 +1,9 @@
+{
+  "subject": "Anselm Varga",
+  "documents": [
+    {"label": "CV", "kind": "cv", "file": "cv.txt"},
+    {"label": "Registry extract", "kind": "registry_extract", "file": "registry_extract.txt"},
+    {"label": "Employer reference", "kind": "employer_letter", "file": "employer_reference.txt"},
+    {"label": "News clip", "kind": "news", "file": "news_clip.txt"}
+  ]
+}

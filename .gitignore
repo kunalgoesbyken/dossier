@@ -1,4 +1,5 @@
-data/
+data/*
+!data/sample_case/
 cache/
 graphs/
 __pycache__/

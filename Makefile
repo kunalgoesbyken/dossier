@@ -1,7 +1,7 @@
 PY ?= python
 TQ = https://raw.githubusercontent.com/wenhuchen/Time-Sensitive-QA/main/dataset
 MH = https://huggingface.co/datasets/yixuantt/MultiHopRAG/resolve/main
-CACHE_URL ?= https://github.com/kunalgoesbyken/hydra-prove-it/releases/download/eval-cache/cache.tar.gz
+CACHE_URL ?= https://github.com/kunalgoesbyken/dossier/releases/download/eval-cache/cache.tar.gz
 
 .PHONY: data cache eval eval-timeqa eval-mhrag verify report app
 

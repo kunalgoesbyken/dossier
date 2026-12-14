@@ -1,6 +1,8 @@
 import asyncio
 import collections
+import copy
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
@@ -21,9 +23,13 @@ from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyEr
 
 log = logging.getLogger("dossier")
 
+APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE_DIR = os.environ.get("DOSSIER_CACHE_DIR") or os.path.join(APP_DIR, "data", "extract_cache")
+SEED_DIR = os.path.join(APP_DIR, "data", "sample_case", "extractions")
+
 LIVE_MODEL = os.environ.get("DOSSIER_LIVE_MODEL", "gemini-3.5-flash-lite")
 PRICE_IN, PRICE_OUT = 0.10, 0.40
-GRAPHS = {"role": os.environ.get("DOSSIER_ROLE_GRAPH", "timeqa_test"), "media": os.environ.get("DOSSIER_MEDIA_GRAPH", "mhrag_test")}
+GRAPHS = {"role": os.environ.get("DOSSIER_ROLE_GRAPH", "timeqa_test"), "media": os.environ.get("DOSSIER_MEDIA_GRAPH", "mhrag_test"), "cases": os.environ.get("DOSSIER_CASE_GRAPH", "dossier_cases")}
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 RETRIES = 3
 RETRY_STATUS = {429, 500, 502, 503, 504}
@@ -31,6 +37,7 @@ STOPS = {"STOP": "end_turn", "MAX_TOKENS": "max_tokens"}
 EXTRACT_TIMEOUT = 120
 KINDS = ("role", "media")
 WIKI_TAG = "w"
+CASE_TAG = "c"
 SCREEN_WAIT = 60
 WIKI_PER_HOUR = int(os.environ.get("DOSSIER_WIKI_PER_HOUR", "60"))
 SCREEN_EXAMPLES = {"held": 4, "none_on_date": 2}
@@ -106,6 +113,49 @@ def extract_call(system, user, tag, max_tokens):
     return gemini(system, user, max_tokens, timeout=EXTRACT_TIMEOUT, retries=2)
 
 
+def cache_path(subject, text):
+    key = hashlib.sha256("\n".join([LIVE_MODEL, tq.EXTRACT, subject, text]).encode("utf-8")).hexdigest()
+    return os.path.join(CACHE_DIR, key + ".json")
+
+
+def cached_extraction(subject, text):
+    name = os.path.basename(cache_path(subject, text))
+    for folder in (CACHE_DIR, SEED_DIR):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def save_extraction(subject, text, extraction):
+    path = cache_path(subject, text)
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(extraction, f)
+        os.replace(path + ".tmp", path)
+    except OSError as exc:
+        log.warning("extraction cache write failed: %s", exc)
+
+
+def extract_document(subject, text, cache):
+    if cache:
+        hit = cached_extraction(subject, text)
+        if hit is not None:
+            return hit, True
+    extraction = tq.extract(subject.replace(" ", "_"), text, False, call=extract_call, levels=1)
+    if cache and "parsed" in extraction and not extraction.get("error") and not extraction.get("glean_error"):
+        save_extraction(subject, text, copy.deepcopy(extraction))
+    return extraction, False
+
+
+def warm_extraction(subject, text):
+    if cached_extraction(subject, text) is None:
+        extract_document(subject, text, True)
+
+
 def read_json(name, default):
     path = os.path.join(RESULTS, name)
     if not os.path.exists(path):
@@ -118,12 +168,13 @@ async def open_state():
     from fastembed import TextEmbedding
 
     role_graph, _ = await open_graph(GRAPHS["role"], tq.SCHEMA)
+    case_graph, _ = await open_graph(GRAPHS["cases"], tq.SCHEMA)
     media_graph, _ = await open_graph(GRAPHS["media"], mh.SCHEMA)
     _, articles = mh.load("all")
     extractions = read_json(GRAPHS["media"] + ".extractions.json", {})
     media = mh.Graph(media_graph, [a for a in articles if a["aid"] in extractions], extractions, TextEmbedding(mh.CONFIG["embed_model"]))
     pages = tq.Pages(read_json(GRAPHS["role"] + ".pages.json", {}))
-    return {"role": role_graph, "media": media, "src": pages}
+    return {"role": role_graph, "cases": case_graph, "media": media, "src": pages}
 
 
 def state():
@@ -342,6 +393,15 @@ async def known_entities(graph, entities):
     return [await graph.entities.get(entity_id(kind, name)) is not None for kind, name in entities]
 
 
+def drop_pages(pages, ids):
+    for page in ids:
+        title = _live_pages.pop(page, None)
+        pages.pages.pop(page, None)
+        pages.chunks.pop(page, None)
+        if title is not None and pages.by_title.get(title) == page:
+            del pages.by_title[title]
+
+
 def register_page(pages, page, title, text):
     _live_pages[page] = title
     pages.pages[page] = text
@@ -351,9 +411,9 @@ def register_page(pages, page, title, text):
 
 
 @contextmanager
-def live_slot(wait=0):
+def live_slot(wait=0, busy="Another source is being added. Try again in a moment."):
     if not _live_busy.acquire(timeout=wait):
-        raise BusyError("Another source is being added. Try again in a moment.")
+        raise BusyError(busy)
     try:
         yield
     finally:
@@ -366,10 +426,10 @@ def utc_now():
 
 def add_source(title, text):
     with live_slot():
-        return _add_source(title, text)
+        return read_source(title, text)
 
 
-def _add_source(title, text, tag=""):
+def read_source(title, text, tag="", name=None, suffix=None, subject_type=None, cache=False, graph_key="role"):
     global _live_count
     title = " ".join(check_text(title, MAX_TITLE, "title").replace("_", " ").split())
     if not title:
@@ -379,21 +439,23 @@ def _add_source(title, text, tag=""):
         _live_count += 1
         prefix = f"live-{_live_count}{tag}-"
     S = state()
-    graph = S["role"]
+    graph = S[graph_key]
     page = title.replace(" ", "_")
-    source_id = prefix + page
+    source_id = prefix + (suffix or page)
     screened_at = utc_now()
     steps = []
 
     started = time.time()
-    extraction = tq.extract(page, text, False, call=extract_call, levels=1)
+    extraction, cached = extract_document(name or title, text, cache)
     if "parsed" not in extraction:
         raise RuntimeError(extraction.get("error") or "extraction failed")
     notes = [note for note, hit in (("output was cut short", extraction.get("error") == "truncated"), ("second pass failed", extraction.get("glean_error"))) if hit]
-    steps.append(step("extract", started, "; ".join([f"{extraction['inp']} tokens in, {extraction['out']} tokens out", *notes])))
+    steps.append(step("extract", started, "; ".join(["read from cache" if cached else f"{extraction['inp']} tokens in, {extraction['out']} tokens out", *notes])))
 
     started = time.time()
     parsed = extraction["parsed"]
+    if subject_type:
+        parsed["subject_type"] = subject_type
     facts = tq.clean_facts([f for f in parsed.get("facts") or [] if isinstance(f, dict)])
     parsed["facts"] = facts
     rows = []
@@ -432,9 +494,11 @@ def _add_source(title, text, tag=""):
         "screened_at": screened_at,
         "steps": steps,
         "facts": rows,
+        "subject_type": entity_type(parsed.get("subject_type")),
         "entities": {"created": created, "matched": matched},
         "written": {"tenures": len(tenure_ids), "relations": 2 * len(tenure_ids)},
-        **spend([extraction]),
+        "cached": cached,
+        **spend([] if cached else [extraction]),
     }
 
 
@@ -551,7 +615,7 @@ def ingest_wikipedia(page):
             return None
         if not wiki_budget_left():
             raise BusyError("Too many new pages were read this hour. Try again later.")
-        added = _add_source(page["title"], page["text"], WIKI_TAG)
+        added = read_source(page["title"], page["text"], WIKI_TAG)
     return [{"inp": added["tokens_in"], "out": added["tokens_out"]}]
 
 

@@ -15,7 +15,7 @@ on:
       - requirements-app.txt
       - .github/workflows/docker-build.yml
 env:
-  IMAGE: ghcr.io/kunalgoesbyken/hydra-prove-it
+  IMAGE: ghcr.io/kunalgoesbyken/dossier
 jobs:
   image:
     runs-on: ubuntu-latest

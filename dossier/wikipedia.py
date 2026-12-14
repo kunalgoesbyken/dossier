@@ -6,7 +6,7 @@ from dossier.checks import MAX_SOURCE, same_name
 
 API = "https://en.wikipedia.org/w/api.php"
 PAGE_URL = "https://en.wikipedia.org/wiki/"
-HEADERS = {"User-Agent": "Dossier/1.0 (hackathon demo)"}
+HEADERS = {"User-Agent": "Dossier/1.0"}
 TIMEOUT = 20
 TAIL_SECTIONS = {"references", "external links", "see also", "notes", "further reading", "bibliography", "sources", "footnotes", "citations"}
 LIVING_PEOPLE = "Category:Living people"

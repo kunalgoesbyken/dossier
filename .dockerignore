@@ -4,7 +4,8 @@
 .env
 __pycache__
 *.pyc
-data
+data/*
+!data/sample_case
 cache
 graphs
 docs

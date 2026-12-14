@@ -33,6 +33,7 @@ COPY dossier ./dossier
 COPY scripts ./scripts
 COPY web ./web
 COPY results ./results
+COPY data/sample_case ./data/sample_case
 COPY Makefile ./
 
 RUN mkdir -p data/mhrag && \

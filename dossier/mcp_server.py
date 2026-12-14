@@ -6,6 +6,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
+from dossier import case
 from dossier.checks import MAX_NAME, MAX_QUESTION, MIN_QUESTION, BusyError, InputError, check_date, check_since, check_text, find_entity, need_date
 
 log = logging.getLogger("dossier")
@@ -63,6 +64,13 @@ def timeline(core, name, as_of):
         return find_entity(core, name, "media", day)
 
 
+def case_view(case_id, as_of):
+    try:
+        return case.view(case_id, as_of)
+    except LookupError:
+        raise InputError("No case found with that id.")
+
+
 def changes_since(core, name, since):
     name = check_text(name, MAX_NAME, "name")
     return core.changes(name, check_since(since))
@@ -102,5 +110,10 @@ def build_mcp(core):
     async def changes(name: str, since: str) -> dict:
         """List what the graph learned about a person or organisation since a date or UTC timestamp (2026-12-01 or 2026-12-01T10:30:00Z): each record added in that time, with its tenure_id and changed_at. The time is when the graph recorded the record, not when the role began. Read-only."""
         return await guarded(changes_since, core, name, since)
+
+    @mcp.tool()
+    async def case_timeline(case_id: str, as_of: str | None = None) -> dict:
+        """Read a customer file built from the customer's own documents: the dated timeline of roles with the exact source sentence and quote_verified, places where documents disagree on a date, roles that may be a public office (model-judged, for analyst review) and what the documents say was held on as_of. It reads only the documents added to that file and checks no sanctions list, PEP list or adverse media. Read-only."""
+        return await guarded(case_view, case_id, as_of)
 
     return mcp

@@ -1,10 +1,14 @@
-# Dossier: KYC screening with receipts
+# Dossier: dated customer timelines with receipts
 
-A director was a minister until 2019. Your bank onboards him in 2020. Was he a politically exposed person (PEP) that day, and can you show the auditor why you decided what you did?
+Every customer due diligence file asks the same questions: what roles has this person held, when, and did any of them make them a politically exposed person (PEP) on the date that matters? The answers sit in the customer's own documents: a CV, an employer letter, a company registry extract, an annual report, a news clip.
 
-Dossier answers from a graph of dated facts. Enter a customer and the onboarding date. Every answer comes with the role, its start and end dates, the exact source sentence, the path through the graph, and a case note you can paste into the customer's file.
+Dossier reads those documents and builds one dated timeline of roles, directorships and jobs. Every entry carries the exact sentence it came from, checked word for word against the document. Where two documents disagree on a date, Dossier puts both quotes side by side. Pick a date and it shows what the person held that day, what ended in the 12 months before, and which roles may be public office. The output is a file note an analyst can paste into the customer's record.
 
-Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph) for the HydraDB "Prove It" hackathon.
+It works for any customer, not only famous ones: it reads what the customer hands you. Public sources such as Wikipedia, and paid data vendors, plug in as optional sources.
+
+**Why the benchmark is the product.** TimeQA measures one skill: reading a dated role out of text and answering "what did this person hold on this date". The Customer file runs that same step on the customer's own documents. On TimeQA's official test split, Dossier missed a dated record 18.9% of the time, against 37.4% for hybrid search and 46.0% for vector search, with the same LLM.
+
+Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph).
 
 - Live app: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev (GitHub shows a "development port" notice on the first visit; press Continue)
 - Walkthrough video: WALKTHROUGH_URL
@@ -12,23 +16,29 @@ Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [Se
 
 ## Who it is for
 
-Compliance teams at banks, fintechs, crypto exchanges and payment firms screen every customer and their directors before onboarding and again at each periodic review. Two of those checks depend on dates:
+Compliance and onboarding teams at banks, fintechs, crypto exchanges and payment firms. Every customer file, not only the famous ones, needs the customer's roles, directorships and jobs with dates. Today an analyst reads the CV, the registry extract and the employer letter by hand, retypes the dates, and hopes the sources agree.
 
-- **PEP status.** Did this person hold a public role on the onboarding date? Many rules (the EU's, for one) keep treating a former office holder as a PEP for at least 12 months after they leave, so the dates matter as much as the role.
-- **Adverse media.** What did the news say about them, and what was known on the day you decided?
+Two checks depend on those dates:
 
-Today that means paid list vendors plus analysts reading search results by hand. Search hands the analyst a paragraph and leaves the dates to them, and the auditor's question, "what did you know then?", gets answered from memory.
+- **Public office.** Did the customer hold a public role on the date that matters? Many rules (the EU's and the UK's, for example) keep treating a former office holder as a politically exposed person for at least 12 months after they leave. FATF calls the look-back risk-based.
+- **Consistency.** Do the documents agree? A CV that says 2015 and a registry that says 2017 is a question for the analyst, and the auditor will ask what you saw.
 
 ## How a team uses it
 
 | Step | In Dossier |
 |---|---|
-| **Onboard** | "Screen a customer": enter a name and the onboarding date. Dossier lists the roles that person held that day, each with its dates and the exact sentence it came from, and says whether that sentence is in the source. A name that is not in the graph is looked up on Wikipedia, read, added to the graph, then answered. "Screen a list" does the same for a pasted list and gives a CSV. |
-| **Monitor** | A filing or article arrives. Paste it under "A new document arrives". Dossier reads the dated roles, links them to the person already in the graph, and checks each quote against the text. |
-| **Review** | "What changed since the last check" lists only the records the graph learned after a given moment. |
-| **Audit** | "Copy case note" gives the subject, the date checked, the answer, the quote, the source link, the model and the cost, stamped with the time of the check. When Dossier cannot answer it says so and why, and that goes in the note too. |
+| **Add** | Open "Customer file", type the customer's name and add their documents: paste text, upload a .txt or .pdf, or give a web page address. The sample file is a synthetic customer. |
+| **Read** | Each document becomes dated entries (role, organisation, start, end), each with the exact sentence it came from and a check that the sentence is in the document word for word. |
+| **Compare** | Where two documents give different dates for the same role, Dossier shows both quotes side by side as a possible date conflict for analyst review. A role with no stated end is listed as "end not stated", never as held. |
+| **Review** | Pick a date: what the customer held that day, what ended in the 12 months before, and which roles may be public office, marked for the analyst to decide. "Copy file note" gives the note for the customer's record, with the limits written into it. |
 
-Agents can call the same checks over MCP at `/mcp`: `screen_person(name, date)`, `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
+**What Dossier does not do.** It extracts what the documents say and does not verify it: a forged CV gives a clean timeline. It does not search sanctions lists, PEP lists, adverse media or company registries unless you plug a source in, and "nothing found" never means "none exists". It does not rate risk or decide anything. The limits are printed on every file and in every note.
+
+**Sources.** Your own documents come first. Other sources are optional providers behind one small interface ([`docs/PLUGINS.md`](docs/PLUGINS.md)): Wikipedia is built in and free, Companies House is built in and needs an API key (written from its documentation, untested here), and paid data vendors can be added the same way. Nothing paid is on by default.
+
+**Public figures.** The "Public figure lookup" tab answers "what did this person hold on this date" for people on Wikipedia, from a graph, with the quote and the path.
+
+Agents can call the same checks over MCP at `/mcp`: `case_timeline(case_id, as_of)`, `screen_person(name, date)`, `check_role(name, date)`, `ask_media(question, as_of)`, `entity_timeline(name, as_of)` and `changes(name, since)`.
 
 ## Results
 
@@ -42,7 +52,7 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 | Ablation: the same page, graph facts removed | 39.3% (37.6 to 41.1) | $0.0029 | 1.4 s |
 | Full page given (oracle, not retrieval) | 39.4% (37.6 to 41.1) | $0.0038 | 0.4 s |
 
-**What this means for a screening team** (same rows, "Screening view" in the report):
+**What this means for an analyst** (same rows, "Screening view" in the report):
 
 | Method | Missed a record: said "no role found" when the page has one (2,613 answerable questions) | Right on one-date questions, the form of a PEP check (1,411) |
 |---|---|---|
@@ -50,7 +60,7 @@ TimeQA hard, official test split: 3,078 questions over 749 Wikipedia pages. Same
 | Hybrid + rerank | 37.4% (35.4 to 39.2) | 37.6% |
 | **Dossier** | **18.9% (17.3 to 20.4)** | **46.2%** |
 
-A missed record is the costly error in screening: a PEP cleared as "nothing found". Dossier halves it (graph facts alone miss even fewer, 15.5%). The trade-off, also in the report: on the 465 questions with no gold answer, Dossier correctly says "no record" 49% of the time against the hybrid's 60%, so it sends more answers to the analyst to check, each with its quote.
+A missed record is the costly error in screening: a role the documents or pages state, reported as "nothing found". Dossier halves it (graph facts alone miss even fewer, 15.5%). The trade-off, also in the report: on the 465 questions with no gold answer, Dossier correctly says "no record" 49% of the time against the hybrid's 60%, so it sends more answers to the analyst to check, each with its quote.
 
 - Against the hybrid, Dossier alone was right on 499 questions and the hybrid alone on 248 (McNemar p = 2.6e-20).
 - The gain comes from the graph: the same source passages without the dated facts score the same as the hybrid.
@@ -92,14 +102,16 @@ make verify        # same, offline from the cache; numbers must match
 ## Limits
 
 - The live site answers with Gemini flash-lite (about $0.0002 a question); the benchmark uses Claude Haiku. Live answers can differ from the benchmark rows.
-- The as-of date picker and "A new document arrives" are product features; the benchmark does not test them.
-- Dossier finds the role. Deciding whether a role is a public function is still the analyst's call.
+- The Customer file, the date conflicts and the public-office flag are product features; the benchmark tests only the dated-role reading step behind them.
+- The sample file's extractions are real model outputs saved with the repo, so the demo works offline. Your own documents are read live.
+- Dossier finds the role and flags roles that may be public office with one model call. Deciding is the analyst's call.
 - Extraction misses facts, and TimeQA's gold answers have noise: some "unanswerable" questions can be answered from the page.
 - The live demo runs in a GitHub Codespace. It stops after 4 idle hours, and documents added there reset on restart.
 
 ## Layout
 
-- `dossier/`: the app. `core.py` (checks against the graph), `api.py` (FastAPI), `mcp_server.py`, `checks.py` (input limits)
+- `dossier/`: the app. `case.py` (customer files), `core.py` (checks against the graph), `providers.py` (pluggable sources), `fetch.py` (safe page fetch), `api.py` (FastAPI), `mcp_server.py`, `checks.py` (input limits)
+- `data/sample_case/`: the synthetic customer file
 - `web/`: the front end, plain HTML, CSS and JavaScript
 - `bench/`: the harness. `timeqa/run.py`, `mhrag/run.py`, `report.py`, `common.py` (cached LLM calls, stats), `store.py` (Kuzu or HydraDB)
 - `scripts/`: graph loader, server start, HydraDB smoke and store checks

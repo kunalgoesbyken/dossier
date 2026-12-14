@@ -16,6 +16,10 @@ class InputError(ValueError):
     pass
 
 
+class ConfigError(RuntimeError):
+    pass
+
+
 def check_date(value):
     if value is None or value == "":
         return None

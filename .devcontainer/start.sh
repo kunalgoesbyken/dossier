@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -u
-IMAGE=ghcr.io/kunalgoesbyken/hydra-prove-it:latest
+IMAGE=ghcr.io/kunalgoesbyken/dossier:latest
 SECRETS=/workspaces/.codespaces/shared/.env-secrets
 load() {
   [ -n "${!1:-}" ] && return
