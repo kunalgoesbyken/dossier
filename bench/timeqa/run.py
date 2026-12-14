@@ -9,7 +9,7 @@ CFG = CONFIG["timeqa"]; CAP = CFG["ctx_cap"]
 REL = json.load(open(os.path.join(H, "relations.json")))
 LABELS = [a for a, _ in REL]
 REL_TXT = "\n".join(f"- {a}: {b}" for a, b in REL)
-def prompt(n): return open(os.path.join(H, "prompts", n + ".txt"), encoding="utf-8").read().replace("{RELATIONS}", REL_TXT)
+def prompt(n): return open(os.path.join(H, "prompts", n + ".txt"), encoding="utf-8").read().replace("\r\n", "\n").replace("{RELATIONS}", REL_TXT)
 EXTRACT, PARSE, GLEAN = prompt("extract"), prompt("parse"), prompt("glean")
 SCHEMA = json.load(open(os.path.join(H, "schema.json")))
 ANSWER_SYSTEM = ("Answer the question using only the context. Reply with just the short answer "
@@ -264,26 +264,54 @@ def record(t, page):
     return dict(text=f'{p.get("relation")}: {t["object"]}', start=p.get("start_text") or None, end=("present" if p.get("ongoing") else p.get("end_text") or None),
                 quote=p.get("quote") or "", source_id=page, source_title=title_of(page), source_url="https://en.wikipedia.org/wiki/" + page, published_at=None)
 
-async def graph_context(g, pq):
+class Pages:
+    def __init__(self, pages):
+        from fastembed.rerank.cross_encoder import TextCrossEncoder
+        self.pages = pages; self.by_title = {title_of(p): p for p in pages}
+        self.rer = TextCrossEncoder(CONFIG["rerank_model"]); self.chunks = {}
+    def excerpts(self, title, q, budget):
+        p = self.by_title.get(title)
+        if not p or budget < 60: return []
+        if p not in self.chunks: self.chunks[p] = chunk_tokens(self.pages[p], CONFIG["chunk_tokens"], CONFIG["chunk_overlap"])
+        cs = self.chunks[p]
+        order = np.argsort(-np.array(list(self.rer.rerank(q, cs)))) if len(cs) > 1 else [0]
+        out, used = [], 0
+        for i in order:
+            n = ntok(cs[i]) + 2
+            if used + n > budget:
+                if budget - used > 60: out.append(clip_tokens(cs[i], budget - used - 2))
+                break
+            out.append(cs[i]); used += n
+        return out
+
+async def graph_context(g, pq, q=None, src=None, mode="D"):
     subj = await resolve(g, pq.get("entity", ""))
     if subj is None: return None, [], "entity_not_found"
-    ts = await tenures_of(g, subj)
-    rel = pq.get("relation")
-    same = [t for t in ts if t["props"].get("relation") == rel]
-    cands = temporal(same, pq)
-    why = "relation_match"
-    if not cands:
-        cands = temporal(ts, pq); why = "any_relation"
-    if not cands: return subj, [], "no_overlap"
-    head = f"Time-bounded facts about {subj.name} from a knowledge graph (relation: object | period | evidence):\n"
-    lines, shown, used = [], [], ntok(head)
-    for t in cands:
-        ln = fmt(len(lines) + 1, t); n = ntok(ln) + 1
-        if used + n > CAP: break
-        lines.append(ln); shown.append(t); used += n
-    return subj, shown, why, head + "\n".join(lines)
+    shown, why, parts = [], "source_only", []
+    if mode != "E":
+        ts = await tenures_of(g, subj)
+        rel = pq.get("relation")
+        cands = temporal([t for t in ts if t["props"].get("relation") == rel], pq); why = "relation_match"
+        if not cands: cands = temporal(ts, pq); why = "any_relation"
+        if not cands and mode == "D": return subj, [], "no_overlap"
+        if cands:
+            head = f"Time-bounded facts about {subj.name} from a knowledge graph (relation: object | period | evidence):"
+            lines, used = [head], ntok(head)
+            for t in cands:
+                ln = fmt(len(lines), t); n = ntok(ln) + 1
+                if used + n > CAP: break
+                lines.append(ln); shown.append(t); used += n
+            parts.append("\n".join(lines))
+        else:
+            why = "no_overlap"
+    if mode in ("Dx", "E") and src is not None:
+        used = ntok("\n\n".join(parts)) + 20
+        ex = src.excerpts(subj.name, q, CAP - used)
+        if ex: parts.append(f"Excerpts from the source page of {subj.name}:\n" + "\n---\n".join(ex))
+    if not parts: return subj, [], why
+    return subj, shown, why, clip_tokens("\n\n".join(parts), CAP)
 
-async def run_graph(rows, pages, glean, graph_name, fresh):
+async def run_graph(rows, pages, glean, graph_name, fresh, modes=("D",)):
     t0 = time.time()
     exts = {e["page"]: e for e in pmap(lambda p: extract(p, pages[p], glean), list(pages))}
     t_ext = time.time() - t0
@@ -292,35 +320,38 @@ async def run_graph(rows, pages, glean, graph_name, fresh):
     ing = await ingest(g, pages, exts) if fresh else dict(skipped=True)
     t_ing = time.time() - t1
     parsed = pmap(lambda r: llm(PARSE, r["question"], "timeqa_parse", max_tokens=300), rows)
-    ctxs = []
-    for r, (ptxt, pu) in zip(rows, parsed):
-        t2 = time.time()
-        try: pq = parse_json(ptxt)
-        except Exception: pq = {}
-        res = await graph_context(g, pq)
-        ctxs.append((pq, res, time.time() - t2))
-    def ans(x):
-        r, (pq, res, tr) = x
-        if len(res) < 4: return "unanswerable", dict(inp=0, out=0, lat=0)
-        return answer(res[3], r["question"], "D")
-    answers = pmap(ans, list(zip(rows, ctxs)))
-    out = []
-    for r, (ptxt, pu), (pq, res, tr), (pred, u) in zip(rows, parsed, ctxs, answers):
-        subj, shown, why = res[0], res[1], res[2]
-        ctx = res[3] if len(res) > 3 else ""
-        page = page_of(r["idx"])
-        inp, outp = pu["inp"] + u["inp"], pu["out"] + u["out"]
-        out.append(dict(idx=r["idx"], arm="D", q=r["question"], targets=r["targets"], pred=pred, parse=pq, why=why, ctx_tokens=ntok(ctx) if ctx else 0,
-                        gold_in_ctx=any(t and norm(t) in norm(ctx) for t in r["targets"]),
-                        path=[dict(subject=dict(id=subj.id, name=subj.name, type=subj.type), tenure=t["id"], relation=t["props"].get("relation"),
-                                   object=dict(id=t["object_id"], name=t["object"], type=t["object_type"])) for t in shown] if subj else [],
-                        records=[record(t, page) for t in shown],
-                        in_tok=inp, out_tok=outp, lat=round(pu["lat"] + tr + u["lat"], 3), cost=cost(inp, outp), **score(pred, r["targets"])))
+    src = Pages(pages) if set(modes) & {"Dx", "E"} else None
+    arms = {}
+    for mode in modes:
+        ctxs = []
+        for r, (ptxt, pu) in zip(rows, parsed):
+            t2 = time.time()
+            try: pq = parse_json(ptxt)
+            except Exception: pq = {}
+            ctxs.append((pq, await graph_context(g, pq, r["question"], src, mode), time.time() - t2))
+        def ans(x):
+            r, (pq, res, tr) = x
+            if len(res) < 4: return "unanswerable", dict(inp=0, out=0, lat=0)
+            return answer(res[3], r["question"], mode)
+        answers = pmap(ans, list(zip(rows, ctxs)))
+        out = []
+        for r, (ptxt, pu), (pq, res, tr), (pred, u) in zip(rows, parsed, ctxs, answers):
+            subj, shown, why = res[0], res[1], res[2]
+            ctx = res[3] if len(res) > 3 else ""
+            page = page_of(r["idx"])
+            inp, outp = pu["inp"] + u["inp"], pu["out"] + u["out"]
+            out.append(dict(idx=r["idx"], arm=mode, q=r["question"], targets=r["targets"], pred=pred, parse=pq, why=why, ctx_tokens=ntok(ctx) if ctx else 0,
+                            gold_in_ctx=any(t and norm(t) in norm(ctx) for t in r["targets"]),
+                            path=[dict(subject=dict(id=subj.id, name=subj.name, type=subj.type), tenure=t["id"], relation=t["props"].get("relation"),
+                                       object=dict(id=t["object_id"], name=t["object"], type=t["object_type"])) for t in shown] if subj else [],
+                            records=[record(t, page) for t in shown],
+                            in_tok=inp, out_tok=outp, lat=round(pu["lat"] + tr + u["lat"], 3), cost=cost(inp, outp), **score(pred, r["targets"])))
+        arms[mode] = out
     ext_in = sum(e["inp"] for e in exts.values()); ext_out = sum(e["out"] for e in exts.values())
     meta = dict(store=spec, t_extract=round(t_ext, 1), t_ingest=round(t_ing, 1), ingest=ing, extract_in=ext_in, extract_out=ext_out,
                 extract_cost=cost(ext_in, ext_out), extract_failures=[[p, e.get("error")] for p, e in exts.items() if "error" in e])
     await g.close()
-    return out, meta
+    return arms, meta
 
 def summarize(name, arms_rows):
     lines = []
@@ -330,11 +361,12 @@ def summarize(name, arms_rows):
         lines.append(f'{a}: n={len(rs)} EM={np.mean(em):.3f} [{lo:.3f},{hi:.3f}] F1={np.mean(f):.3f} abstain={np.mean([r["abstain"] for r in rs]):.2f} '
                      f'ctx={np.mean([r["ctx_tokens"] for r in rs]):.0f} gold_in_ctx={np.mean([r["gold_in_ctx"] for r in rs]):.2f} '
                      f'p50={pctl([r["lat"] for r in rs], 50):.2f}s $/q={np.mean([r["cost"] for r in rs]):.5f}')
-    if "D" in arms_rows:
+    for g_ in ("D", "Dx"):
+        if g_ not in arms_rows: continue
         for a in arms_rows:
-            if a == "D": continue
-            da, ob, p = mcnemar([r["em"] for r in arms_rows["D"]], [r["em"] for r in arms_rows[a]])
-            lines.append(f"D vs {a}: only D right {da}, only {a} right {ob}, McNemar p={p:.4f}")
+            if a == g_: continue
+            da, ob, p = mcnemar([r["em"] for r in arms_rows[g_]], [r["em"] for r in arms_rows[a]])
+            lines.append(f"{g_} vs {a}: only {g_} right {da}, only {a} right {ob}, McNemar p={p:.4f}")
     txt = "\n".join(lines); print(txt)
     open(os.path.join(RESULTS, name + ".summary.txt"), "w").write(txt + "\n")
 
@@ -343,6 +375,7 @@ def main():
     ap.add_argument("--split", default="dev"); ap.add_argument("--pages", type=int, default=0)
     ap.add_argument("--arms", default="ABCD"); ap.add_argument("--glean", type=int, default=1)
     ap.add_argument("--tag", default=""); ap.add_argument("--reuse-graph", action="store_true")
+    ap.add_argument("--graph-arms", default="D")
     a = ap.parse_args()
     rows, pages = load(a.split, a.pages or None, CFG["dev_seed"])
     name = f"timeqa_{a.split}{a.tag}"
@@ -353,7 +386,8 @@ def main():
         r_, build_s = run_text_arms(rows, pages, text_arms); arms_rows.update(r_)
     meta = dict(split=a.split, n=len(rows), pages=len(pages), model=MODEL, ctx_cap=CAP, prompts={k: sha(os.path.join(H, "prompts", k + ".txt")) for k in ("extract", "parse", "glean")})
     if "D" in a.arms:
-        d, gm = asyncio.run(run_graph(rows, pages, bool(a.glean), name, fresh=not a.reuse_graph)); arms_rows["D"] = d; meta["graph"] = gm
+        modes = [m for m in a.graph_arms.split(",") if m]
+        d, gm = asyncio.run(run_graph(rows, pages, bool(a.glean), name, not a.reuse_graph, modes)); arms_rows.update(d); meta["graph"] = gm
         print(json.dumps(gm)[:800])
     for arm, rs in arms_rows.items(): save_rows(f"{name}_{arm}", rs)
     json.dump(meta, open(os.path.join(RESULTS, name + ".meta.json"), "w"), indent=1)

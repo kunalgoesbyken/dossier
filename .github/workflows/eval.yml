@@ -9,11 +9,14 @@ on:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       HYDRADB_URI: bolt://127.0.0.1:7687
       HYDRADB_TOKEN: local-development-token-32-bytes
+      DOSSIER_STORE: hydradb
+      BENCH_WORKERS: "24"
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,6 +45,8 @@ jobs:
             -e GRAPH_USAGE_REPORT_ENABLED=false \
             ghcr.io/hydra-db/hydradb:0.5.0
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:9090/readyz && break; sleep 2; done
+      - name: data
+        run: make data
       - name: run
         run: ${{ inputs.cmd }}
       - uses: actions/upload-artifact@v4

@@ -7,7 +7,7 @@ from selfgraph.ids import entity_id
 H = os.path.dirname(os.path.abspath(__file__))
 CFG = CONFIG["mhrag"]
 BODY_CAP = CFG["body_cap_chars"]
-def prompt(n): return open(os.path.join(H, "prompts", n + ".txt"), encoding="utf-8").read()
+def prompt(n): return open(os.path.join(H, "prompts", n + ".txt"), encoding="utf-8").read().replace("\r\n", "\n")
 EXTRACT, PARSE = prompt("extract"), prompt("parse")
 SCHEMA = json.load(open(os.path.join(H, "schema.json")))
 DEBUG_IDS = set(json.load(open(os.path.join(H, "debug_ids.json"))))
@@ -237,7 +237,7 @@ class Graph:
             nb = await self.g.neighbors(eid, depth=1, direction="in", types=[rel], limit=1000, **win)
             self.cache[k] = [n.entity for n in nb.neighbors if n.entity.type == "Article"]
         return self.cache[k]
-    async def context(self, q, pq, cap):
+    async def context(self, q, pq, cap, known_by=None):
         ents, pubs = [], []
         for nm in (pq.get("entities") or [])[:6]:
             e = await self.find(str(nm))
@@ -263,10 +263,12 @@ class Graph:
                     aid = self.title2aid.get(a_.name)
                     if aid: sc[aid] += 1.5; win_hits[d_].add(aid)
         for aid in list(sc):
+            if known_by and self.A[aid]["published_at"][:10] > known_by: del sc[aid]; continue
             if aid in self.art_idx: sc[aid] += 1.5 * float(self.ART[self.art_idx[aid]] @ qv)
+        if not sc: return None, [], [], "nothing_known"
         ranked = sorted(sc, key=lambda x: -sc[x]); sel = []
         for d_ in dates:
-            c = [x for x in win_hits.get(d_, []) if x not in sel]
+            c = [x for x in win_hits.get(d_, []) if x not in sel and x in sc]
             if c: sel.append(max(c, key=lambda x: sc[x]))
         for s in pubs:
             if not any(x in pub_arts[s.id] for x in sel):
@@ -300,6 +302,8 @@ async def run_graph(rows, arts, graph_name, fresh, cap):
     t0 = time.time()
     ex = {e["aid"]: e for e in pmap(extract, arts)}
     t_ext = time.time() - t0
+    os.makedirs(RESULTS, exist_ok=True)
+    json.dump({k: dict(parsed=v["parsed"]) for k, v in ex.items() if "parsed" in v}, open(os.path.join(RESULTS, graph_name + ".extractions.json"), "w", encoding="utf-8"), ensure_ascii=False)
     g, spec = await open_graph(graph_name, SCHEMA, fresh=fresh)
     t1 = time.time(); ing = await ingest(g, arts, ex) if fresh else dict(skipped=True); t_ing = time.time() - t1
     G = Graph(g, arts, ex, TextEmbedding(CONFIG["embed_model"]))
