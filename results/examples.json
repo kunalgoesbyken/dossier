@@ -1,52 +1,52 @@
 {
  "role": [
   {
-   "question": "Who was Arnulf \u00d8verland 's spouse between Oct 1920 and Jan 1926?",
+   "question": "What was the position of Roma Mitchell in Apr 1989?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Hildur Arntzen"
+   "graph_answer": "Chancellor of the University of Adelaide"
   },
   {
-   "question": "Who was Arnulf \u00d8verland 's spouse between May 1944 and Jun 1944?",
+   "question": "What was the position of Roma Mitchell between Dec 1994 and May 1995?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Bartholine Eufemia Leganger"
+   "graph_answer": "Governor of South Australia"
   },
   {
-   "question": "Who was the spouse of Nora Ephron between Jul 1994 and Feb 2008?",
-   "as_of": null,
-   "baseline_answer": "Carl Bernstein",
-   "graph_answer": "Nicholas Pileggi"
-  },
-  {
-   "question": "Which team did the player Ashley Vincent belong to between Jan 2003 and Dec 2003?",
+   "question": "Georges Pompidou took which position after Aug 1973?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Wolverhampton Wanderers"
+   "graph_answer": "President of France"
   },
   {
-   "question": "Which team did the player Ashley Vincent belong to between Jul 2014 and Sep 2014?",
+   "question": "What position did Michael Cullen (politician) take in Oct 2001?",
    "as_of": null,
-   "baseline_answer": "unanswerable",
-   "graph_answer": "Shrewsbury Town"
+   "baseline_answer": "Chief finance spokesperson",
+   "graph_answer": "Minister of Finance"
   },
   {
-   "question": "Who was the rector of Central European University between Jun 2000 and Apr 2009?",
+   "question": "What position did Peter Sutherland take between Feb 1982 and Mar 1982?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Yehuda Elkana"
+   "graph_answer": "Attorney General of Ireland"
   },
   {
-   "question": "Which team did the player Evandro Brand\u00e3o belong to between Dec 2011 and Mar 2012?",
+   "question": "What was the position of Ion Hamilton Benn in Apr 1921?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Videoton"
+   "graph_answer": "Member of Parliament"
   },
   {
-   "question": "Which team did the player Oumar Niasse belong to between Jun 2012 and Jul 2012?",
+   "question": "Spyros Markezinis took which position in Feb 1949?",
    "as_of": null,
    "baseline_answer": "unanswerable",
-   "graph_answer": "Brann"
+   "graph_answer": "Minister Without Portfolio"
+  },
+  {
+   "question": "Spyros Markezinis took which position in Apr 1953?",
+   "as_of": null,
+   "baseline_answer": "Minister of Finance (effectively)",
+   "graph_answer": "Minister of Finance"
   }
  ]
 }

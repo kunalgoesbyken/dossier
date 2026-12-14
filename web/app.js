@@ -3,9 +3,9 @@ const MAX_CHAINS = 4;
 
 const KINDS = {
   role: {
-    label: "Role check",
-    placeholder: "What position did a person hold in Mar 2009?",
-    hint: "Roles, teams, employers and owners, read from Wikipedia pages.",
+    label: "Role on a date",
+    placeholder: "What position did John Bruton hold in Oct 1996?",
+    hint: "Name a person and a date. Roles, teams, employers and spouses from 749 Wikipedia pages.",
   },
   media: {
     label: "Adverse media",
@@ -160,7 +160,7 @@ async function loadExamples(kind) {
   }
   if (kind !== state.kind) return;
   list.replaceChildren(
-    ...examplesCache[kind].slice(0, 4).map((ex) =>
+    ...examplesCache[kind].slice(0, 3).map((ex) =>
       h(
         "li",
         null,
@@ -249,6 +249,7 @@ function renderError(message) {
   why.hidden = false;
   $("#chains").replaceChildren();
   $("#gpath-box").hidden = true;
+  $("#proof").hidden = true;
   $("#looked-for").hidden = true;
   $("#records").replaceChildren();
   $("#meter").replaceChildren();
@@ -369,6 +370,32 @@ function recordItem(rec, withCover = true) {
   );
 }
 
+function proofRecord(res) {
+  const records = res.records || [];
+  const answer = String(res.answer || "").toLowerCase();
+  return records.find((r) => r.quote && answer && String(r.text || "").toLowerCase().includes(answer)) || records.find((r) => r.quote) || null;
+}
+
+function renderProof(rec) {
+  const box = $("#proof");
+  box.hidden = !rec;
+  if (!rec) return;
+  const source = rec.source_url
+    ? h("a", { href: rec.source_url, target: "_blank", rel: "noopener noreferrer", text: rec.source_title })
+    : h("span", { text: rec.source_title });
+  $("#proof-body").replaceChildren(
+    h("p", { class: "quote" }, h("mark", { text: rec.quote })),
+    h(
+      "p",
+      { class: "source" },
+      verifiedChip(rec, "Quote found in source", "Paraphrased"),
+      rec.user_submitted ? h("span", { class: "chip chip--warn", text: "Added in this demo, not a vetted source" }) : null,
+      source,
+      h("span", { class: "rec-dates", text: rangeText(rec) })
+    )
+  );
+}
+
 function renderRecords(records) {
   const list = $("#records");
   if (!records.length) {
@@ -409,6 +436,7 @@ function renderResult(res) {
     why.hidden = true;
   }
   renderLookedFor(res);
+  renderProof(none ? null : proofRecord(res));
   renderGraphPath(res.graph_path || [], res.records || []);
   renderChains(res.path || []);
   renderRecords(res.records || []);
@@ -977,3 +1005,8 @@ bindCopy();
 bindSource();
 setKind("role");
 loadStats();
+api("/api/examples?kind=media").then((list) => {
+  if (!list.length) $("#kind").hidden = true;
+}, () => {
+  $("#kind").hidden = true;
+});

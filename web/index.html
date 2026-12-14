@@ -22,8 +22,7 @@
       <ul>
         <li><a href="#ask">Ask</a></li>
         <li><a href="#source">Add a source</a></li>
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#proof">Proof</a></li>
+        <li><a href="#proof">Results</a></li>
         <li><a href="#agents">Agents</a></li>
       </ul>
     </nav>
@@ -34,36 +33,35 @@
 <main id="top">
 <section class="hero">
   <div class="container">
-    <div>
-      <h1>Was he a PEP that day?</h1>
-      <p class="lead">A director quit as minister in 2019. You onboard him in 2020.</p>
-    </div>
+    <h1>Was this person in office that day?</h1>
+    <p class="lead">Dossier answers from dated facts and quotes the sentence it used.</p>
 
-    <form class="panel ask" id="ask" novalidate>
-      <p class="ask-intro">Ask about a person or a company. Every answer shows its path, its dates and the sentence it came from.</p>
+    <form class="ask" id="ask" novalidate>
       <fieldset class="seg" id="kind">
         <legend class="visually-hidden">What do you want to check</legend>
         <input type="radio" name="kind" id="kind-role" value="role" checked>
-        <label for="kind-role">Role check</label>
+        <label for="kind-role">Role on a date</label>
         <input type="radio" name="kind" id="kind-media" value="media">
         <label for="kind-media">Adverse media</label>
       </fieldset>
-      <div class="ask-row">
-        <label class="label" for="question" id="question-label">Your question</label>
-        <textarea class="field" id="question" name="question" rows="4" maxlength="1000" required></textarea>
-        <p class="help" id="kind-hint"></p>
+      <label class="visually-hidden" for="question" id="question-label">Your question</label>
+      <div class="ask-line">
+        <textarea class="field" id="question" name="question" rows="1" maxlength="1000" required></textarea>
+        <button class="btn btn--primary" type="submit" id="submit">Ask</button>
       </div>
-      <div class="ask-bottom">
-        <div class="ask-date">
-          <label class="label" for="as-of">As of (optional)</label>
+      <p class="help" id="kind-hint"></p>
+      <details class="ask-date">
+        <summary>Check as of a specific date</summary>
+        <div class="ask-date-row">
+          <label class="label" for="as-of">As of</label>
           <input class="field" type="date" id="as-of" name="as_of">
+          <p class="help">Leave it empty to use the date in your question.</p>
         </div>
-        <button class="btn btn--primary" type="submit" id="submit">Run check</button>
-      </div>
+      </details>
     </form>
 
     <div class="tries">
-      <p class="label">Test questions where hybrid search missed. Run one live.</p>
+      <p class="label">Plain search often quotes the wrong year. Real test questions it missed:</p>
       <ul id="tries"></ul>
     </div>
   </div>
@@ -79,38 +77,43 @@
       <p class="label">Answer</p>
       <p class="answer-value" id="answer-value"></p>
       <p class="answer-why" id="answer-why" hidden></p>
+      <div class="looked" id="looked-for" hidden></div>
+      <div class="proof-box" id="proof" hidden>
+        <p class="label">Source</p>
+        <div id="proof-body"></div>
+      </div>
       <div class="gpath-box" id="gpath-box" hidden>
-        <p class="label" id="gpath-title">How the graph got there</p>
+        <p class="label" id="gpath-title">Path in the graph</p>
         <ol class="gpath" id="gpath" aria-labelledby="gpath-title"></ol>
       </div>
-      <div class="looked" id="looked-for" hidden></div>
+      <div class="meter" id="meter"></div>
+    </div>
+    <section class="timeline" id="timeline" aria-labelledby="timeline-title" hidden>
+      <h2 class="label" id="timeline-title">Every dated record for <span id="timeline-name"></span></h2>
+      <p class="help" id="timeline-help">Drag the line, or use the arrow keys, to ask as of another day.</p>
+      <div class="tl-scroll"><div class="tl" id="tl"></div></div>
       <div class="asof-bar">
-        <div class="ask-date">
+        <div class="ask-date-row">
           <label class="label" for="card-as-of">As of</label>
           <input class="field" type="date" id="card-as-of">
         </div>
         <button class="btn btn--small" type="button" id="clear-as-of" hidden>Use the question’s own date</button>
         <p class="asof-state" id="asof-state"></p>
       </div>
-    </div>
-    <div class="seams">
-      <section class="block" aria-labelledby="path-title">
-        <h2 class="label" id="path-title">Links in the graph</h2>
-        <p class="help">Everything the graph links to this name.</p>
-        <div class="chains" id="chains"></div>
-      </section>
-      <section class="block" aria-labelledby="records-title">
-        <h2 class="label" id="records-title">Records</h2>
-        <p class="help">Each record keeps its dates and the sentence it came from.</p>
-        <ol class="records" id="records"></ol>
-      </section>
-    </div>
-    <section class="timeline" id="timeline" aria-labelledby="timeline-title" hidden>
-      <h2 class="label" id="timeline-title">Dates for <span id="timeline-name"></span></h2>
-      <p class="help" id="timeline-help">Drag the line, or use the arrow keys, to ask as of another day.</p>
-      <div class="tl-scroll"><div class="tl" id="tl"></div></div>
     </section>
-    <footer class="seams meter" id="meter"></footer>
+    <details class="more">
+      <summary>All records and links</summary>
+      <div class="seams">
+        <section class="block" aria-labelledby="path-title">
+          <h2 class="label" id="path-title">Links in the graph</h2>
+          <div class="chains" id="chains"></div>
+        </section>
+        <section class="block" aria-labelledby="records-title">
+          <h2 class="label" id="records-title">Records</h2>
+          <ol class="records" id="records"></ol>
+        </section>
+      </div>
+    </details>
   </article>
 </section>
 
@@ -184,49 +187,6 @@
     </header>
     <div class="seams changes-body" id="changes-body" aria-live="polite" aria-busy="false"></div>
   </article>
-</section>
-
-<section class="section how" id="how">
-  <div class="container">
-    <div class="section-head">
-      <h2>Answers come with receipts</h2>
-      <p class="lead">Vector search finds a paragraph that sounds right, not the one for the right year.</p>
-    </div>
-    <ol class="trail">
-      <li class="step">
-        <h3>Read</h3>
-        <p>Each page becomes dated facts, each with its source sentence.</p>
-        <div class="panel reading">
-          <p class="quote"><mark>He became Bishop of Hereford in 1634, Norwich in 1635, and Ely in 1638.</mark></p>
-        </div>
-      </li>
-      <li class="step">
-        <h3>Link</h3>
-        <p>Facts join in one graph. An answer is a path through it.</p>
-        <div class="panel reading">
-          <div class="chain">
-            <span class="node node--person"><b>Matthew Wren</b><span>person</span></span>
-            <span class="edge"><span>position held</span><i></i></span>
-            <span class="node"><b>Bishop of Hereford</b><span>role</span></span>
-          </div>
-        </div>
-      </li>
-      <li class="step">
-        <h3>Ask as of a date</h3>
-        <p>Move the date and the answer moves. No record for that day, no answer. Example: UPS chief executive.</p>
-        <div class="panel seams pair">
-          <div class="reading">
-            <p class="measured">2010-06-01</p>
-            <p class="answer-value">Scott Davis</p>
-          </div>
-          <div class="reading">
-            <p class="measured">2016-01-01</p>
-            <p class="answer-value none">Not enough evidence</p>
-          </div>
-        </div>
-      </li>
-    </ol>
-  </div>
 </section>
 
 <section class="section proof" id="proof">

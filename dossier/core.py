@@ -33,7 +33,9 @@ MAX_TITLE, MAX_SOURCE = 200, 40000
 def gemini(system, user, max_tokens, timeout=30, retries=RETRIES):
     t0 = time.time()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{LIVE_MODEL}:generateContent"
-    headers = {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key: raise RuntimeError("GEMINI_API_KEY is not set")
+    headers = {"x-goog-api-key": key}
     body = dict(systemInstruction={"parts": [{"text": system}]}, contents=[{"role": "user", "parts": [{"text": user}]}],
                 generationConfig={"maxOutputTokens": max_tokens, "temperature": 0})
     for attempt in range(retries + 1):

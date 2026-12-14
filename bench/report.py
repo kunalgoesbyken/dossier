@@ -52,7 +52,8 @@ def main():
         try: D, B = load_rows(f"{key}_{'Dx' if kind == 'role' else 'D'}"), load_rows(f"{key}_B")
         except FileNotFoundError: continue
         wins = [d for d, b in zip(D, B) if d["em"] == 1 and b["em"] == 0 and d.get("abstain") == 0 and (d.get("records") or d.get("selected"))]
-        ex[kind] = [dict(question=d["q"], as_of=None, baseline_answer=b["pred"], graph_answer=d["pred"]) for d, b in zip(D, B) if d in wins][:8]
+        picks = [dict(question=d["q"], as_of=None, baseline_answer=b["pred"], graph_answer=d["pred"]) for d, b in zip(D, B) if d in wins and str(b["pred"]).lower() not in str(d["pred"]).lower()]
+        ex[kind] = sorted(picks, key=lambda e: "position" not in e["question"].lower())[:8]
     json.dump(ex, open(os.path.join(RESULTS, "examples.json"), "w"), indent=1)
     json.dump(out, open(os.path.join(RESULTS, "stats.json"), "w"), indent=1)
     open(os.path.join(RESULTS, "REPORT.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
