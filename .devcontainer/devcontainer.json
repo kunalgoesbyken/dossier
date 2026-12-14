@@ -2,13 +2,28 @@
   "name": "Dossier demo",
   "image": "ghcr.io/kunalgoesbyken/hydra-prove-it:latest",
   "overrideCommand": true,
-  "postStartCommand": "nohup /app/scripts/serve.sh > /tmp/serve.log 2>&1 &",
-  "forwardPorts": [7860],
+  "postStartCommand": "setsid nohup /app/scripts/serve.sh > /tmp/serve.log 2>&1 < /dev/null &",
+  "forwardPorts": [
+    7860
+  ],
   "portsAttributes": {
-    "7860": { "label": "Dossier", "onAutoForward": "silent" }
+    "7860": {
+      "label": "Dossier",
+      "onAutoForward": "silent"
+    }
   },
-  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
   "secrets": {
-    "GEMINI_API_KEY": { "description": "Gemini key for live answers and source extraction" }
+    "GEMINI_API_KEY": {
+      "description": "Gemini key for live answers and source extraction"
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
   }
 }
