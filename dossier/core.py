@@ -196,16 +196,19 @@ def read_json(name, default):
 
 
 async def open_state():
-    from fastembed import TextEmbedding
-
     role_graph, _ = await open_graph(GRAPHS["role"], tq.SCHEMA)
     case_graph, _ = await open_graph(GRAPHS["cases"], tq.SCHEMA)
+    pages = tq.Pages(read_json(GRAPHS["role"] + ".pages.json", {}))
+    return {"role": role_graph, "cases": case_graph, "src": pages}
+
+
+async def open_media():
+    from fastembed import TextEmbedding
+
     media_graph, _ = await open_graph(GRAPHS["media"], mh.SCHEMA)
     _, articles = mh.load("all")
     extractions = read_json(GRAPHS["media"] + ".extractions.json", {})
-    media = mh.Graph(media_graph, [a for a in articles if a["aid"] in extractions], extractions, TextEmbedding(mh.CONFIG["embed_model"]))
-    pages = tq.Pages(read_json(GRAPHS["role"] + ".pages.json", {}))
-    return {"role": role_graph, "cases": case_graph, "media": media, "src": pages}
+    return mh.Graph(media_graph, [a for a in articles if a["aid"] in extractions], extractions, TextEmbedding(mh.CONFIG["embed_model"], threads=1))
 
 
 def state():
@@ -213,6 +216,14 @@ def state():
         if not _state:
             _state.update(run_async(open_state()))
     return _state
+
+
+def media_state():
+    state()
+    with _state_lock:
+        if "media" not in _state:
+            _state["media"] = run_async(open_media())
+    return _state["media"]
 
 
 def spend(usages):
@@ -341,7 +352,7 @@ def ask_role(question, as_of):
 
 def ask_media(question, as_of):
     started = time.time()
-    media = state()["media"]
+    media = media_state()
     parsed, parse_usage = parse_question(mh.PARSE, mh.parse_json, question)
     context, _, why, reason = run_async(media.context(question, parsed, mh.CFG["ctx_cap"], known_by=as_of))
     if context is None:
@@ -392,7 +403,7 @@ def role_entity(name, as_of):
 
 
 def media_entity(name, as_of):
-    media = state()["media"]
+    media = media_state()
     found = run_async(media.find(name))
     if found is None:
         raise LookupError(name)

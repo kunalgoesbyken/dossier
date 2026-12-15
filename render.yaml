@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: dossier
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: STORE_URL
+        value: https://github.com/kunalgoesbyken/dossier/releases/download/store-v1/store.tar.gz
+      - key: DOSSIER_STORE_DIR
+        value: /opt/store
+      - key: DOSSIER_SKIP_LOAD
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

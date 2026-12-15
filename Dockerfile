@@ -28,6 +28,9 @@ RUN mkdir -p /opt/models && \
     python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); from fastembed.rerank.cross_encoder import TextCrossEncoder; TextCrossEncoder('Xenova/ms-marco-MiniLM-L-6-v2'); import tiktoken; tiktoken.get_encoding('cl100k_base')" && \
     chown -R 1000:1000 /opt/models
 
+ARG STORE_URL=""
+RUN if [ -n "$STORE_URL" ]; then mkdir -p /opt/store && curl -fsSL "$STORE_URL" | tar -xz -C /opt/store && chown -R 1000:1000 /opt/store; fi
+
 COPY bench ./bench
 COPY dossier ./dossier
 COPY scripts ./scripts

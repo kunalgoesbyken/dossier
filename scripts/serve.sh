@@ -4,13 +4,14 @@ set -eu
 ROOT=/tmp/hydradb
 TOKEN="${HYDRADB_TOKEN:-local-development-token-32-bytes}"
 PORT="${PORT:-7860}"
+STORE="${DOSSIER_STORE_DIR:-$ROOT/store}"
 
-mkdir -p "$ROOT/store"
+mkdir -p "$ROOT" "$STORE"
 printf '%s\n' "$TOKEN" > "$ROOT/auth-token"
 chmod 600 "$ROOT/auth-token"
 cd "$ROOT"
 
-CLOUD_PROVIDER=local LOCAL_PATH="$ROOT/store" \
+CLOUD_PROVIDER=local LOCAL_PATH="$STORE" \
 GRAPH_NAMESPACE=default GRAPH_ID=default GRAPH_CELL_ID=cell-0 GRAPH_CELLS=cell-0 GRAPH_NODE_ID=node-0 \
 GRAPH_BOLT_ADDR=127.0.0.1:7687 GRAPH_HTTP_ADDR=127.0.0.1:8443 GRAPH_ADMIN_ADDR=127.0.0.1:9090 \
 GRAPH_ADVERTISED_BOLT_ADDR=127.0.0.1:7687 GRAPH_BOLT_NODE_ADDRESSES=node-0=127.0.0.1:7687 \
@@ -39,6 +40,10 @@ fi
 cd /app
 if [ -n "${CODESPACE_NAME:-}" ]; then
   export DOSSIER_ALLOWED_HOSTS="${DOSSIER_ALLOWED_HOSTS:-${CODESPACE_NAME}-${PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}}"
+  export DOSSIER_TRUST_PROXY=1
+fi
+if [ -n "${RENDER_EXTERNAL_HOSTNAME:-}" ]; then
+  export DOSSIER_ALLOWED_HOSTS="${DOSSIER_ALLOWED_HOSTS:-$RENDER_EXTERNAL_HOSTNAME}"
   export DOSSIER_TRUST_PROXY=1
 fi
 if [ "${DOSSIER_SKIP_LOAD:-0}" != "1" ] && [ -f scripts/load_graphs.py ]; then
