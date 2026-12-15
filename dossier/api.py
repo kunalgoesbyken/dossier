@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
+import anyio.to_thread
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -31,6 +32,7 @@ CASE_MISSING = {"case": "No case found with that id.", "provider": "No source wi
 MAX_SINCE = 40
 TRUST_PROXY = bool(os.environ.get("DOSSIER_TRUST_PROXY"))
 MAX_KEYS = 10000
+THREADS = int(os.environ.get("DOSSIER_THREADS", "8"))
 
 Kind = Literal["role", "media"]
 
@@ -141,6 +143,7 @@ mcp_app = mcp.streamable_http_app()
 
 @asynccontextmanager
 async def lifespan(app):
+    anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
     threading.Thread(target=case.warm_sample, daemon=True).start()
     async with mcp.session_manager.run():
         yield

@@ -1,7 +1,9 @@
 import asyncio
 import collections
 import copy
+import ctypes
 import datetime as dt
+import gc
 import hashlib
 import json
 import logging
@@ -14,6 +16,7 @@ from contextlib import contextmanager
 import httpx
 from selfgraph.ids import entity_id
 
+from bench import common
 from bench.common import CONFIG, RESULTS, chunk_tokens, ntok
 from bench.mhrag import run as mh
 from bench.store import open_graph
@@ -34,6 +37,7 @@ FALLBACK_MODEL = os.environ.get("DOSSIER_FALLBACK_MODEL", "gemini-3.5-flash")
 ANTHROPIC_MODEL = os.environ.get("DOSSIER_ANTHROPIC_MODEL", "claude-haiku-5-5")
 PRICE_IN, PRICE_OUT = 0.10, 0.40
 GRAPHS = {"role": os.environ.get("DOSSIER_ROLE_GRAPH", "timeqa_test"), "media": os.environ.get("DOSSIER_MEDIA_GRAPH", "mhrag_test"), "cases": os.environ.get("DOSSIER_CASE_GRAPH", "dossier_cases")}
+MEDIA_OFF = os.environ.get("DOSSIER_MEDIA_OFF", "")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 RETRIES = 3
 RETRY_STATUS = {429, 500, 502, 503, 504}
@@ -70,6 +74,27 @@ _live_busy = threading.Lock()
 _screen_examples = []
 _screen_examples_lock = threading.Lock()
 _wiki_reads = collections.deque()
+
+
+common.ENC._mergeable_ranks = None
+
+
+class LeanPages(tq.Pages):
+    def __init__(self, pages):
+        from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+        self.pages = pages
+        self.by_title = {tq.title_of(p): p for p in pages}
+        self.rer = TextCrossEncoder(CONFIG["rerank_model"], threads=1, enable_cpu_mem_arena=False)
+        self.chunks = {}
+
+
+def release_memory():
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except OSError:
+        pass
 
 
 def run_async(coro):
@@ -198,7 +223,7 @@ def read_json(name, default):
 async def open_state():
     role_graph, _ = await open_graph(GRAPHS["role"], tq.SCHEMA)
     case_graph, _ = await open_graph(GRAPHS["cases"], tq.SCHEMA)
-    pages = tq.Pages(read_json(GRAPHS["role"] + ".pages.json", {}))
+    pages = LeanPages(read_json(GRAPHS["role"] + ".pages.json", {}))
     return {"role": role_graph, "cases": case_graph, "src": pages}
 
 
@@ -208,21 +233,25 @@ async def open_media():
     media_graph, _ = await open_graph(GRAPHS["media"], mh.SCHEMA)
     _, articles = mh.load("all")
     extractions = read_json(GRAPHS["media"] + ".extractions.json", {})
-    return mh.Graph(media_graph, [a for a in articles if a["aid"] in extractions], extractions, TextEmbedding(mh.CONFIG["embed_model"], threads=1))
+    return mh.Graph(media_graph, [a for a in articles if a["aid"] in extractions], extractions, TextEmbedding(mh.CONFIG["embed_model"], threads=1, enable_cpu_mem_arena=False))
 
 
 def state():
     with _state_lock:
         if not _state:
             _state.update(run_async(open_state()))
+            release_memory()
     return _state
 
 
 def media_state():
+    if MEDIA_OFF:
+        raise InputError(MEDIA_OFF)
     state()
     with _state_lock:
         if "media" not in _state:
             _state["media"] = run_async(open_media())
+            release_memory()
     return _state["media"]
 
 
@@ -536,6 +565,7 @@ def read_source(title, text, tag="", name=None, suffix=None, subject_type=None, 
     started = time.time()
     chunks = register_page(S["src"], source_id, title, text)
     steps.append(step("index", started, f"{chunks} excerpt chunks ready for answers"))
+    release_memory()
 
     return {
         "source_id": source_id,

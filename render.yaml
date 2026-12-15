@@ -8,11 +8,13 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: STORE_URL
-        value: https://github.com/kunalgoesbyken/dossier/releases/download/store-v1/store.tar.gz
+        value: https://github.com/kunalgoesbyken/dossier/releases/download/store-v2/store.tar.gz
       - key: DOSSIER_STORE_DIR
         value: /opt/store
       - key: DOSSIER_SKIP_LOAD
         value: "1"
+      - key: DOSSIER_MEDIA_OFF
+        value: "News questions need more memory than this free host has. Ask them on the backup link in the README: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev"
       - key: GEMINI_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY

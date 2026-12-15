@@ -267,6 +267,8 @@ def warm_sample():
         delete_case(shown["case_id"])
     except Exception:
         log.exception("sample warm-up failed")
+    finally:
+        core.release_memory()
 
 
 def span_lo(value):

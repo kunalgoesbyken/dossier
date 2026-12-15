@@ -10,14 +10,14 @@ It works for any customer, not only famous ones: it reads what the customer hand
 
 Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [SelfGraph](https://github.com/hydra-db/selfgraph) (text to bi-temporal graph).
 
-- Live app: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev (GitHub shows a "development port" notice on the first visit; press Continue)
-- Backup link, no notice page: https://celebration-collaboration-share-polished.trycloudflare.com
+- Live app: https://dossier-kyc.onrender.com (sleeps when idle; the first visit wakes it in about a minute)
+- Backup link: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev (GitHub shows a "development port" notice on the first visit; press Continue)
 - Walkthrough video: WALKTHROUGH_URL
 - Benchmark harness: [`bench/`](bench), results: [`results/REPORT.md`](results/REPORT.md)
 
 ## Hosting notes
 
-The live app runs on one free GitHub Codespace behind a free tunnel, so it has no uptime guarantee. If a link does not load, try the other one; the graphs reload at startup and a cold start takes about 6 minutes.
+The live app runs on Render's free plan. The HydraDB store is built ahead of time and shipped inside the image, so a cold start only starts the database and the web server. Render puts the app to sleep after 15 minutes without visits; the next visit wakes it, which takes about a minute. Files added to a case live until the app sleeps. News questions need more than the free plan's 512 MB of memory, so on Render they point to the backup link; role questions, screening and case files all run there. The backup link runs the same image on a free GitHub Codespace and has no uptime guarantee.
 
 Reading a new document or asking a question calls a Gemini model on the free tier, which has daily and per-minute limits. When the first model is limited the app falls back to Claude Haiku, the model the benchmark uses; if that also fails the page shows an error and you can try again in a minute. The sample case is stored with its model output, so it loads without a model call.
 
@@ -141,7 +141,7 @@ make verify        # same, offline from the cache; numbers must match
 - When the page truly holds no answer, Dossier offers its closest dated role more often than the hybrid baseline (it says "no record" 25.6% of the time against 60.2%). Every answer carries its quote so the analyst can reject it, but it is more to check.
 - The "cannot answer" check in Ask is word matching, not meaning: a question phrased in words the file never uses can be sent on to the model, and a synonym the file does use can be missed. A file's history is kept in memory and resets when the server restarts.
 - "What changed" lists added entries only. Dossier never retires an entry on its own; a later document that disagrees shows up as a possible date conflict instead.
-- The live demo runs in a GitHub Codespace. It stops after 4 idle hours, and documents added there reset on restart.
+- The live app runs on Render's free plan: it sleeps when idle, documents added there reset when it sleeps, and news questions run only on the backup link because of the 512 MB memory cap.
 
 ## Layout
 
