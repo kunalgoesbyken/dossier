@@ -1,5 +1,6 @@
-import { h, clear, setBusy, announce, showError, reveal, todayLocal, fmt, copyText, table } from "./dom.js";
-import { api, LIMITS, withRetry, friendly } from "./api.js";
+import { h, clear, setBusy, announce, showError, reveal, todayLocal, fmt, table, prefersReducedMotion } from "./dom.js";
+import { api, LIMITS, withRetry, friendly, sleep, isAbort } from "./api.js";
+import { copyButton } from "./evidence.js";
 import { createTimeline, entryPeriod, endNote, isDated, relationWord } from "./timeline.js";
 
 const CASE_KEY = "dossier.case";
@@ -24,7 +25,6 @@ const MODES = [
 const SHOW_AFTER_MS = 300;
 const HOLD_MS = 400;
 const AS_OF_DEBOUNCE_MS = 300;
-const COPIED_MS = 1800;
 const FIRST_ROWS = 8;
 const CHANGE_GROUPS = [
   ["added", "Added"],
@@ -39,10 +39,9 @@ const NOTE_FLAG = "flagged by an AI model, check the source";
 const DISCLAIMER = "This note assists analyst review. Documents are read as provided.";
 
 const plural = (n, one, many) => `${fmt.int(n)} ${n === 1 ? one : many}`;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const isAbort = (error) => error?.name === "AbortError";
 const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
-const kindLabel = (kind) => Object.fromEntries(KINDS)[kind] || "Other";
+const KIND_LABELS = Object.fromEntries(KINDS);
+const kindLabel = (kind) => KIND_LABELS[kind] || "Other";
 
 function readSaved() {
   try {
@@ -178,14 +177,15 @@ export function mountCase(container) {
   };
 
   const timeline = createTimeline({ onSelect: selectEntry, onAsOf: handleCursor, onConflict: openConflict });
+  let publicCache = { roles: undefined, ids: new Set() };
   const isBusy = () => Boolean(state.run || state.starting);
 
   const title = h("h2", { class: "case-title", tabindex: "-1" });
   const subtitle = h("p", { class: "case-sub muted" });
-  const copyButton = h("button", { class: "btn btn--primary", type: "button", text: "Copy file note", onclick: copyNote });
+  const copyNoteButton = copyButton("Copy file note", () => fileNote(state.view), "btn btn--primary");
   const addButton = h("button", { class: "btn", type: "button", text: "Add document", onclick: focusAdder });
   const deleteSlot = h("span", { class: "case-delete" });
-  const actions = h("div", { class: "case-actions" }, copyButton, addButton, deleteSlot);
+  const actions = h("div", { class: "case-actions" }, copyNoteButton, addButton, deleteSlot);
   const head = h("header", { class: "case-head" }, h("div", { class: "case-heading" }, title, subtitle), actions);
 
   const docList = h("ul", { class: "doc-list rule-list" });
@@ -247,7 +247,7 @@ export function mountCase(container) {
 
   async function askFile() {
     const question = askInput.value.trim();
-    if (!state.id || question.length < 3) return;
+    if (!state.id || question.length < LIMITS.questionMin) return;
     askButton.disabled = true;
     clear(askResult);
     askResult.append(h("p", { class: "muted", text: "Reading the file." }));
@@ -309,7 +309,9 @@ export function mountCase(container) {
   }
 
   function publicIds() {
-    return new Set(state.view ? state.view.public_roles || [] : []);
+    const roles = state.view?.public_roles;
+    if (publicCache.roles !== roles) publicCache = { roles, ids: new Set(roles || []) };
+    return publicCache.ids;
   }
 
   function newItem(label, kind, isPdf = false) {
@@ -713,17 +715,8 @@ export function mountCase(container) {
     state.openConflicts.add(conflict.conflict_id);
     renderConflicts();
     const item = document.getElementById(`conflict-${conflict.conflict_id}`);
-    item?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    item?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
     item?.querySelector("button")?.focus({ preventScroll: true });
-  }
-
-  async function copyNote() {
-    if (!state.view) return;
-    const done = await copyText(fileNote(state.view));
-    const text = done ? "Copied" : "Copy failed";
-    copyButton.textContent = text;
-    announce(text);
-    setTimeout(() => (copyButton.textContent = "Copy file note"), COPIED_MS);
   }
 
   function focusAdder() {
@@ -759,7 +752,7 @@ export function mountCase(container) {
     const has = Boolean(state.id);
     const busy = isBusy();
     actions.hidden = !has;
-    copyButton.disabled = !state.view || busy;
+    copyNoteButton.disabled = !state.view || busy;
     addButton.disabled = busy;
     emptyBox.hidden = has || Boolean(state.pending.length) || state.starting;
     toolbar.hidden = !emptyBox.hidden;
@@ -885,8 +878,7 @@ export function mountCase(container) {
   }
 
   function changeItems(changes, key) {
-    const text = changeText;
-    return (Array.isArray(changes?.[key]) ? changes[key] : []).map(text).filter(Boolean);
+    return (Array.isArray(changes?.[key]) ? changes[key] : []).map(changeText).filter(Boolean);
   }
 
   function changesBlock(step) {
@@ -1064,15 +1056,8 @@ export function mountCase(container) {
     const text = fileNote(state.view);
     const note = h("pre", { class: state.noteOpen ? "note is-open" : "note", id: "case-note", tabindex: state.noteOpen ? "0" : null, text });
     const toggle = h("button", { class: "btn btn--sm", type: "button", "aria-expanded": String(state.noteOpen), "aria-controls": "case-note", text: state.noteOpen ? "Hide full note" : "Show full note", onclick: toggleNote });
-    const copy = h("button", { class: "btn btn--sm", type: "button", text: "Copy", onclick: async (event) => flashCopy(event.currentTarget, text) });
+    const copy = copyButton("Copy", () => text);
     noteSection.append(h("h3", { id: "note-title", text: "File note" }), note, h("div", { class: "note-actions" }, toggle, copy));
-  }
-
-  async function flashCopy(button, text) {
-    const done = await copyText(text);
-    button.textContent = done ? "Copied" : "Copy failed";
-    announce(button.textContent);
-    setTimeout(() => (button.textContent = "Copy"), COPIED_MS);
   }
 
   function toggleNote() {

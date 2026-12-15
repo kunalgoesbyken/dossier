@@ -423,17 +423,14 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   pointer-events: none;
-}
-
-.tl-labels {
-  pointer-events: none;
-}
-
-.tl-label {
   paint-order: stroke;
   stroke: var(--panel);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+.tl-labels {
+  pointer-events: none;
 }
 
 .tl-label.is-held.is-inside {

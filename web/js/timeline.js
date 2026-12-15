@@ -204,8 +204,9 @@ function tickYears(domain, plotWidth) {
 
 function makeMeasure() {
   const context = document.createElement("canvas").getContext("2d");
+  const family = getComputedStyle(document.body).fontFamily;
   return (text, weight = 400, size = LABEL_SIZE) => {
-    context.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+    context.font = `${weight} ${size}px ${family}`;
     return context.measureText(text).width;
   };
 }
@@ -283,6 +284,7 @@ export function createTimeline({ onSelect, onAsOf, onConflict }) {
   let cursor = null;
   let scale = null;
   let drawnWidth = 0;
+  let svgRoot = null;
   let dragging = false;
   let centered = false;
 
@@ -345,7 +347,7 @@ export function createTimeline({ onSelect, onAsOf, onConflict }) {
 
   function dragTo(event) {
     if (!dragging) return;
-    const rect = scroll.querySelector(".tl-svg").getBoundingClientRect();
+    const rect = svgRoot.getBoundingClientRect();
     moveTo(isoOf(dayAt(event.clientX - rect.left)), false);
   }
 
@@ -513,12 +515,13 @@ export function createTimeline({ onSelect, onAsOf, onConflict }) {
   }
 
   function draw() {
-    if (!scroll.clientWidth) return;
-    const width = Math.max(scroll.clientWidth, MIN_WIDTH);
-    drawnWidth = scroll.clientWidth;
+    const available = scroll.clientWidth;
+    if (!available) return;
+    const width = Math.max(available, MIN_WIDTH);
+    drawnWidth = available;
     const dated = model.entries.filter(isDated);
     const domain = domainOf(dated, model.asOf);
-    const left = scroll.clientWidth < NARROW ? GUTTER_NARROW : GUTTER_WIDE;
+    const left = available < NARROW ? GUTTER_NARROW : GUTTER_WIDE;
     const perDay = (width - left - PAD_RIGHT) / (domain.end - domain.start);
     scale = { left, width, start: domain.start, end: domain.end, perDay };
     bars.clear();
@@ -544,6 +547,7 @@ export function createTimeline({ onSelect, onAsOf, onConflict }) {
       const x = event.clientX - rect.left;
       if (x >= scale.left && x <= width - PAD_RIGHT + 24 && event.clientY - rect.top > AXIS && model.asOf) moveTo(isoOf(dayAt(x)), true);
     });
+    svgRoot = root;
     scroll.replaceChildren(root);
     renderStrip(model.entries.filter((entry) => !isDated(entry)));
     placeCursor();

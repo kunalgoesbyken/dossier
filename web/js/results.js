@@ -1,5 +1,5 @@
 import { h, clear, fmt, showError, table } from "./dom.js";
-import { api, friendly } from "./api.js";
+import { loadExamples, friendly } from "./api.js";
 import { COMPARISON_ONLY, loadStats, headlineKeyOf, headlineArm, baselineArms, versus, hasInterval } from "./stats.js";
 
 const AXIS_STEP = 0.05;
@@ -85,6 +85,8 @@ const plot = (rows, caption) => h("figure", { class: "plot" }, forest(rows), rea
 
 const labelOf = (arm) => arm.arm.split(":")[0];
 
+const armNames = (bench) => Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
+
 const pValue = (p) => (p < 0.001 ? "under 0.001" : p.toFixed(3));
 
 const disclosure = (title, ...content) => h("details", { class: "more" }, h("summary", { text: title }), h("div", { class: "more-body" }, content));
@@ -101,7 +103,7 @@ const moreColumns = (bench) =>
 
 const headToHead = (bench) => {
   if (!bench.tests?.length) return null;
-  const names = Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
+  const names = armNames(bench);
   const lead = labelOf(bench.arms.find((arm) => arm.key === headlineKeyOf(bench)) || bench.arms[0]);
   return disclosure(
     "Head-to-head counts",
@@ -140,21 +142,22 @@ const alsoTested = (benches) => {
   return h(
     "div",
     { class: "also" },
-    benches.map((bench) =>
-      h(
+    benches.map((bench) => {
+      const best = bestArm(bench);
+      return h(
         "details",
         { class: "more more--also" },
         h("summary", { text: `Also tested: ${bench.name}` }),
         h(
           "div",
           { class: "more-body" },
-          h("p", { class: "muted", text: `${fmt.int(bench.n)} questions. ${bestArm(bench).arm} scores highest here, at ${fmt.pct(bestArm(bench).accuracy)}.` }),
+          h("p", { class: "muted", text: `${fmt.int(bench.n)} questions. ${best.arm} scores highest here, at ${fmt.pct(best.accuracy)}.` }),
           accuracyPlot(bench),
           moreColumns(bench),
           headToHead(bench)
         )
-      )
-    )
+      );
+    })
   );
 };
 
@@ -176,7 +179,7 @@ const lossLines = (stats) =>
   stats.benchmarks.flatMap((bench) => {
     const ours = headlineArm(bench);
     if (!ours) return [];
-    const names = Object.fromEntries(bench.arms.map((arm) => [arm.key, arm.arm]));
+    const names = armNames(bench);
     const ahead = baselineArms(bench)
       .filter((arm) => arm.accuracy > ours.accuracy)
       .map((arm) => `${bench.name}: ${arm.arm} scores ${fmt.pct(arm.accuracy)}, above Dossier at ${fmt.pct(ours.accuracy)}.`);
@@ -219,7 +222,7 @@ const pairRow = (example, baselineName) =>
 const baselineNameOf = (stats) => stats.benchmarks.flatMap((bench) => bench.arms).find((arm) => arm.key === "B")?.arm || "Hybrid search";
 
 const fetchPairs = async () => {
-  const lists = await Promise.all(EXAMPLE_KINDS.map((kind) => api(`/api/examples?kind=${kind}`).then((rows) => rows.slice(0, EXAMPLES_PER_KIND).map((row) => ({ ...row, kind })), () => [])));
+  const lists = await Promise.all(EXAMPLE_KINDS.map((kind) => loadExamples(kind).then((rows) => rows.slice(0, EXAMPLES_PER_KIND).map((row) => ({ ...row, kind })), () => [])));
   return lists.flat().slice(0, MAX_PAIRS);
 };
 
