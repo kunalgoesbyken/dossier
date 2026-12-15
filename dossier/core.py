@@ -19,10 +19,10 @@ from selfgraph.ids import entity_id
 from bench import common
 from bench.common import CONFIG, RESULTS, chunk_tokens, ntok
 from bench.mhrag import run as mh
-from bench.store import open_graph
 from bench.timeqa import run as tq
 from dossier import wikipedia
 from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyError, InputError, check_date, check_since, check_text, need_date, parse_moment, same_name
+from dossier.store import open_graph
 
 log = logging.getLogger("dossier")
 
