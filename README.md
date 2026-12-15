@@ -12,7 +12,9 @@ Built on [HydraDB](https://github.com/hydra-db/hydradb) (graph database) and [Se
 
 - Live app: https://dossier-kyc.onrender.com (sleeps when idle; the first visit wakes it in about a minute)
 - Backup link: https://legendary-pancake-p95p99p7p7jh6j9j-7860.app.github.dev (GitHub shows a "development port" notice on the first visit; press Continue)
-- Walkthrough video: WALKTHROUGH_URL
+- Walkthrough video: https://www.loom.com/share/b5972eedb96d4aa684a2dc3da65df6b0
+- Launch video: https://github.com/kunalgoesbyken/dossier/releases/download/launch-video/dossier-launch.mp4
+- Write-up: [Dates, not chunks](docs/BLOG.md), why a graph reads a career better than vector search
 - Benchmark harness: [`bench/`](bench), results: [`results/REPORT.md`](results/REPORT.md)
 
 ## Hosting notes
@@ -150,4 +152,4 @@ make verify        # same, offline from the cache; numbers must match
 - `web/`: the front end, plain HTML, CSS and JavaScript
 - `bench/`: the harness. `timeqa/run.py`, `mhrag/run.py`, `report.py`, `common.py` (cached LLM calls, stats), `store.py` (Kuzu or HydraDB)
 - `scripts/`: graph loader, server start, HydraDB smoke and store checks
-- `docs/`: HydraDB notes and the walkthrough script
+- `docs/`: HydraDB notes, the walkthrough script and the write-up
