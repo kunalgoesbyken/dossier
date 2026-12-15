@@ -30,16 +30,19 @@ def check_date(value):
     return value
 
 
+def parse_moment(text):
+    found = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+
+
 def check_since(value):
     if not isinstance(value, str) or not value.strip():
         raise InputError("since is required, like 2026-12-01 or 2026-12-01T10:30:00Z")
     text = value.strip()
     try:
-        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        moment = parse_moment(text)
     except ValueError:
         raise InputError("since must be a date or timestamp like 2026-12-01 or 2026-12-01T10:30:00Z")
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
     if moment > datetime.now(timezone.utc):
         raise InputError("since is in the future")
     return text

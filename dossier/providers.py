@@ -53,8 +53,9 @@ def month_year(born):
 
 
 def appointment_sentence(name, item):
-    company = (item.get("appointed_to") or {}).get("company_name") or "an unnamed company"
-    number = (item.get("appointed_to") or {}).get("company_number")
+    appointed = item.get("appointed_to") or {}
+    company = appointed.get("company_name") or "an unnamed company"
+    number = appointed.get("company_number")
     role = (item.get("officer_role") or "officer").replace("-", " ")
     where = f"{company} (company number {number})" if number else company
     parts = [f"{name} is recorded as {role} of {where}."]

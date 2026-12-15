@@ -19,7 +19,7 @@ from bench.mhrag import run as mh
 from bench.store import open_graph
 from bench.timeqa import run as tq
 from dossier import wikipedia
-from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyError, InputError, check_date, check_since, check_text, need_date, same_name
+from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MAX_TITLE, BusyError, InputError, check_date, check_since, check_text, need_date, parse_moment, same_name
 
 log = logging.getLogger("dossier")
 
@@ -309,11 +309,15 @@ def as_of_question(name, relation, as_of):
     return f"What was {name}'s {topic} on {as_of}?"
 
 
+def check_kind(kind):
+    if kind not in KINDS:
+        raise InputError("kind must be role or media")
+
+
 def ask(question, kind, as_of=None):
     question = check_text(question, MAX_QUESTION, "question")
     as_of = check_date(as_of)
-    if kind not in KINDS:
-        raise InputError("kind must be role or media")
+    check_kind(kind)
     return ask_role(question, as_of) if kind == "role" else ask_media(question, as_of)
 
 
@@ -332,7 +336,8 @@ def ask_role(question, as_of):
     answer, answer_usage = gemini(tq.ANSWER_SYSTEM, tq.answer_user(context, asked), 60)
     verified = quote_checker(S["src"].pages)
     page = S["src"].by_title.get(subject.name) or ""
-    hit = next((t for t in tenures if t["object"].lower() in answer.lower()), tenures[0]) if tenures else None
+    lowered = answer.lower()
+    hit = next((t for t in tenures if t["object"].lower() in lowered), tenures[0]) if tenures else None
     if tq.is_abstain(answer) and tenures:
         answer = tenures[0]["object"]
     abstained = tq.is_abstain(answer)
@@ -384,8 +389,7 @@ def ask_media(question, as_of):
 def entity(name, kind, as_of=None):
     name = check_text(name, MAX_NAME, "name")
     as_of = check_date(as_of)
-    if kind not in KINDS:
-        raise InputError("kind must be role or media")
+    check_kind(kind)
     return role_entity(name, as_of) if kind == "role" else media_entity(name, as_of)
 
 
@@ -464,8 +468,8 @@ def live_slot(wait=0, busy="Another source is being added. Try again in a moment
         _live_busy.release()
 
 
-def utc_now():
-    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+def utc_now(timespec="milliseconds"):
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec=timespec).replace("+00:00", "Z")
 
 
 def add_source(title, text):
@@ -562,9 +566,7 @@ async def added_since(S, name, since):
     subject = await tq.resolve(graph, name)
     if subject is None:
         raise LookupError(name)
-    after = dt.datetime.fromisoformat(since.replace("Z", "+00:00"))
-    if after.tzinfo is None:
-        after = after.replace(tzinfo=dt.timezone.utc)
+    after = parse_moment(since)
     around = await graph.neighbors(subject.id, depth=1, direction="out", limit=2000)
     current = {t["id"]: t for t in await tq.tenures_of(graph, subject)}
     verified = quote_checker(S["src"].pages)
@@ -576,8 +578,7 @@ async def added_since(S, name, since):
         if tenure is not None:
             added.append(dict(role_record(verified, tenure), tenure_id=str(rel.to_entity), changed_at=rel.created_at.isoformat()))
     added.sort(key=lambda r: r["changed_at"])
-    until = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    return {"entity": node(subject), "since": since, "until": until, "added": added}
+    return {"entity": node(subject), "since": since, "until": utc_now("seconds"), "added": added}
 
 
 def changes(name, since):
@@ -621,9 +622,13 @@ def classify(tenures, as_of):
     return status, [role_record(verified, t) for t in sorted(held, key=start_key)], [role_record(verified, t) for t in dated if t["id"] not in held_ids]
 
 
+def role_noun(count):
+    return "role" if count == 1 else "roles"
+
+
 def screen_headline(status, as_of, held):
     if status == "held":
-        return f"Held {len(held)} {'role' if len(held) == 1 else 'roles'} on {as_of}"
+        return f"Held {len(held)} {role_noun(len(held))} on {as_of}"
     return {"none_on_date": f"No role on record covers {as_of}", "no_dated_roles": "No dated roles found for this name", "not_found": "No page found for this name"}[status]
 
 
@@ -691,8 +696,9 @@ def example_people():
         if parsed.get("subject_type") != "Person" or "(" in page:
             continue
         facts = tq.clean_facts([f for f in parsed.get("facts") or [] if isinstance(f, dict)])
-        starts = [s for s in (tq.span(f.get("start")) for f in facts) if s]
-        stays = [(s[0], e[1]) for s, e in ((tq.span(f.get("start")), tq.span(f.get("end"))) for f in facts if f["relation"] == EXAMPLE_RELATION) if s and e and s[0] < e[1]]
+        spans = [(f["relation"], tq.span(f.get("start")), tq.span(f.get("end"))) for f in facts]
+        starts = [s for _, s, _ in spans if s]
+        stays = [(s[0], e[1]) for relation, s, e in spans if relation == EXAMPLE_RELATION and s and e and s[0] < e[1]]
         if len(stays) < 2:
             continue
         longest = max(stays, key=lambda stay: stay[1] - stay[0])

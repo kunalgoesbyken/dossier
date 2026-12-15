@@ -34,12 +34,10 @@ def security_settings():
 async def guarded(fn, *args):
     try:
         return await anyio.to_thread.run_sync(fn, *args)
-    except InputError as exc:
+    except (InputError, BusyError) as exc:
         raise ToolError(str(exc))
     except LookupError:
         raise ToolError("No record for that name.")
-    except BusyError as exc:
-        raise ToolError(str(exc))
     except Exception:
         log.exception("mcp tool failed")
         raise ToolError(FAILED)

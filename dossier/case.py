@@ -10,14 +10,14 @@ import secrets
 import string
 import threading
 import time
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from pathlib import Path
 
 from selfgraph.ids import entity_id
 
 from bench.timeqa import run as tq
 from dossier import core, providers
-from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MIN_QUESTION, BusyError, ConfigError, InputError, check_date, check_since, check_text, name_words
+from dossier.checks import MAX_NAME, MAX_QUESTION, MAX_SOURCE, MIN_QUESTION, BusyError, ConfigError, InputError, check_date, check_since, check_text, name_words, parse_moment
 
 log = logging.getLogger("dossier")
 
@@ -49,12 +49,18 @@ CASE_ANSWER = (
     "Reply in one or two short plain sentences, naming roles, organisations and dates as the facts give them, and cite the fact numbers like [2]. "
     "Call the customer by name. If the facts do not answer the question, reply exactly: unanswerable"
 )
+SCHEMA_COVER = {"type", "relation", "property", "schema_only"}
 LOOKBACK_NOTE = "12 months is the minimum look-back in EU and UK rules; FATF says it is risk-based. For analyst review."
 
 _cases = OrderedDict()
 _cases_lock = threading.Lock()
 _public = OrderedDict()
 _public_lock = threading.Lock()
+
+
+def charge(case, usages):
+    case["spent"]["inp"] += sum(u["inp"] for u in usages)
+    case["spent"]["out"] += sum(u["out"] for u in usages)
 
 
 def listing(items):
@@ -166,17 +172,17 @@ def ingest(case_id, subject, label, kind, text, origin, truncated=False):
             "cached": added["cached"],
             "cost_usd": added["cost_usd"],
             "read_ms": round((time.time() - began) * 1000),
-            "known_at": known_now(),
+            "known_at": core.utc_now("auto"),
         }
         case["subject_type"] = case["subject_type"] or added["subject_type"]
         case["next"] += 1
         case["documents"].append(doc)
         case["by_source"][added["source_id"]] = doc
-        case["spent"]["inp"] += added["tokens_in"]
-        case["spent"]["out"] += added["tokens_out"]
+        usage = {"inp": added["tokens_in"], "out": added["tokens_out"]}
+        charge(case, [usage])
         if existing is None:
             register_case(case)
-    return case, {"inp": added["tokens_in"], "out": added["tokens_out"]}, added["cached"]
+    return case, usage, added["cached"]
 
 
 def add_document(case_id, subject, label, kind, text, origin="paste", truncated=False):
@@ -232,20 +238,11 @@ def view(case_id, as_of=None, known_at=None):
     return build_view(case, started, [], check_date(as_of), None, check_known(case, known_at))
 
 
-def known_now():
-    return dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def moment(value):
-    found = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return found if found.tzinfo else found.replace(tzinfo=dt.timezone.utc)
-
-
 def check_known(case, value):
     if value is None or value == "":
         return None
     text = check_since(value)
-    if moment(text) < moment(case["created_at"]):
+    if parse_moment(text) < parse_moment(case["created_at"]):
         raise InputError("known_at is before this file was opened")
     return text
 
@@ -333,6 +330,10 @@ def merge_organisations(entries):
     return [e for e in entries if e["entry_id"] not in merged]
 
 
+def case_entries(case, tenures, verified):
+    return merge_organisations([e for e in (make_entry(t, case, verified) for t in tenures) if e])
+
+
 def timeline_key(entry):
     start = span_lo(entry["start"]) or span_lo(entry["end"])
     return (start is None, start or dt.date.min, entry["object"].casefold(), entry["entry_id"])
@@ -380,8 +381,8 @@ def words_of(entry):
     return name_words(text) - FILLER_WORDS
 
 
-def same_subject(a, b):
-    small, large = sorted((words_of(a), words_of(b)), key=len)
+def same_subject(a_words, b_words):
+    small, large = sorted((a_words, b_words), key=len)
     return bool(small) and small <= large and (small == large or len(small) >= 2)
 
 
@@ -424,9 +425,10 @@ def pair_conflicts(a, b):
 
 def find_conflicts(entries):
     dated = [e for e in entries if e["start"] or e["end"]]
+    words = {e["entry_id"]: words_of(e) for e in dated}
     found = []
     for a, b in itertools.combinations(dated, 2):
-        if a["doc_id"] == b["doc_id"] or family(a) != family(b) or not same_subject(a, b) or not overlaps(a, b):
+        if a["doc_id"] == b["doc_id"] or family(a) != family(b) or not same_subject(words[a["entry_id"]], words[b["entry_id"]]) or not overlaps(a, b):
             continue
         first, second = sorted((a, b), key=lambda e: int(e["doc_id"][1:]))
         found.extend(pair_conflicts(first, second))
@@ -467,8 +469,7 @@ def public_roles(case, entries, usages):
             try:
                 text, usage = core.gemini(PUBLIC_SYSTEM, public_prompt(roles), 400, timeout=20, retries=1)
                 usages.append(usage)
-                case["spent"]["inp"] += usage["inp"]
-                case["spent"]["out"] += usage["out"]
+                charge(case, [usage])
                 cached = {"picked": parse_indices(text, len(roles)), "failed": False, "at": time.time()}
             except Exception:
                 log.exception("public-office call failed")
@@ -496,17 +497,16 @@ def as_of_block(entries, public, date_text):
                 unknown.append(e["entry_id"])
         if not in_force and e["entry_id"] in public and end and cutoff <= end < day:
             recent.append(e["entry_id"])
-    noun = lambda n: "role" if n == 1 else "roles"
     if held:
-        headline = f"Held {len(held)} {noun(len(held))} on {date_text}"
+        headline = f"Held {len(held)} {core.role_noun(len(held))} on {date_text}"
     elif unknown or recent:
         headline = f"No role in the documents is confirmed on {date_text}"
     else:
         headline = f"Nothing in the documents covers {date_text}"
     if unknown:
-        headline += f"; {len(unknown)} {'more ' if held else ''}{noun(len(unknown))} with no end date"
+        headline += f"; {len(unknown)} {'more ' if held else ''}{core.role_noun(len(unknown))} with no end date"
     if recent:
-        headline += f"; {len(recent)} possible public-office {noun(len(recent))} ended within {LOOKBACK_MONTHS} months before this date, for analyst review"
+        headline += f"; {len(recent)} possible public-office {core.role_noun(len(recent))} ended within {LOOKBACK_MONTHS} months before this date, for analyst review"
     return {
         "date": date_text,
         "held": held,
@@ -524,12 +524,13 @@ def coverage_block(case, public_failed):
     for d in docs:
         line = f"{d['label']}: {d['dated']} dated roles, {d['quotes_verified']} quotes found word for word"
         lines.append(line + (f" (first {MAX_SOURCE} characters read)" if d["truncated"] else ""))
-    wiki = any(d["origin"] == "wikipedia" for d in docs)
+    origins = Counter(d["origin"] for d in docs)
+    wiki = "wikipedia" in origins
     lines.append("Wikipedia: page added" if wiki else "Wikipedia: not added")
-    used = {d["origin"] for d in docs} - {"wikipedia"}
-    for name in sorted(used & set(providers.PROVIDERS)):
-        lines.append(f"{providers.PROVIDERS[name].label}: {sum(1 for d in docs if d['origin'] == name)} documents read")
-    covered = {c for name in used if name in providers.PROVIDERS for c in providers.PROVIDERS[name].covers}
+    used = (origins.keys() & providers.PROVIDERS.keys()) - {"wikipedia"}
+    for name in sorted(used):
+        lines.append(f"{providers.PROVIDERS[name].label}: {origins[name]} documents read")
+    covered = {c for name in used for c in providers.PROVIDERS[name].covers}
     missing = [c for c in SEARCHABLE if c not in covered]
     limits = ["Extracted from the documents provided and not independently verified.", "Only the documents added here were read."]
     if missing:
@@ -562,10 +563,10 @@ def changes(case_id, since=None):
     for step in history:
         step["changes"] = {"added": [], "revised": [], "retired": []}
     if found is None:
-        return core.reply(started, [], case_id=case["id"], since=since, until=known_now(), changes=[], history=history)
+        return core.reply(started, [], case_id=case["id"], since=since, until=core.utc_now("auto"), changes=[], history=history)
     subject, diff = found
     verified = core.quote_checker(S["src"].pages)
-    entries = {e["entry_id"]: e for e in merge_organisations(list(filter(None, (make_entry(t, case, verified) for t in core.run_async(tq.tenures_of(graph, subject))))))}
+    entries = {e["entry_id"]: e for e in case_entries(case, core.run_async(tq.tenures_of(graph, subject)), verified)}
     rows = []
     for kind, relations in (("added", diff.relations_added), ("revised", diff.relations_revised), ("retired", diff.relations_retired)):
         for relation in relations:
@@ -574,24 +575,26 @@ def changes(case_id, since=None):
                 if row:
                     rows.append(row)
     rows.sort(key=lambda r: r["at"])
-    windows = list(zip([case["created_at"]] + [h["known_at"] for h in history], history))
-    for low, step in windows:
-        lo, hi = moment(low), moment(step["known_at"])
-        for row in rows:
-            if lo < moment(row["at"]) <= hi:
+    stamps = [(parse_moment(row["at"]), row) for row in rows]
+    low = parse_moment(case["created_at"])
+    for step in history:
+        high = parse_moment(step["known_at"])
+        for stamp, row in stamps:
+            if low < stamp <= high:
                 step["changes"][row["change"]].append(row)
+        low = high
     return core.reply(started, [], case_id=case["id"], since=since, until=diff.until.isoformat(), changes=rows, history=history)
 
 
 def build_view(case, started, usages, as_of, cached, known_at=None):
     if known_at:
-        case = dict(case, documents=[d for d in case["documents"] if moment(d["known_at"]) <= moment(known_at)])
+        limit = parse_moment(known_at)
+        case = dict(case, documents=[d for d in case["documents"] if parse_moment(d["known_at"]) <= limit])
     S = core.state()
     verified = core.quote_checker(S["src"].pages)
     tenures = core.run_async(read_tenures(S["cases"], case, known_at))
-    entries = sorted(merge_organisations(list(filter(None, (make_entry(t, case, verified) for t in tenures)))), key=timeline_key)
+    entries = sorted(case_entries(case, tenures, verified), key=timeline_key)
     public, failed = public_roles(case, entries, usages)
-    spent = [{"inp": case["spent"]["inp"], "out": case["spent"]["out"]}]
     docs = case["documents"]
     return core.reply(
         started,
@@ -605,7 +608,7 @@ def build_view(case, started, usages, as_of, cached, known_at=None):
         public_roles=public,
         coverage=coverage_block(case, failed),
         as_of=as_of_block(entries, set(public), as_of) if as_of else None,
-        totals=dict(documents=len(docs), tokens_in=spent[0]["inp"], tokens_out=spent[0]["out"], cost_usd=core.spend(spent)["cost_usd"], seconds=round(sum(d["read_ms"] for d in docs) / 1000, 1)),
+        totals=dict(documents=len(docs), tokens_in=case["spent"]["inp"], tokens_out=case["spent"]["out"], cost_usd=core.spend([case["spent"]])["cost_usd"], seconds=round(sum(d["read_ms"] for d in docs) / 1000, 1)),
         cached=cached,
         screened_at=core.utc_now(),
         history=history_of(case) if not known_at else history_of(find_case(case["id"])),
@@ -622,7 +625,8 @@ async def every_record(graph, case, subject):
     return subject, tenures, "all_records", tq.clip_tokens("\n".join(lines), tq.CAP)
 
 
-SCHEMA_COVER = {"type", "relation", "property", "schema_only"}
+def squash(value):
+    return " " + " ".join(re.findall(r"\w+", value.casefold())) + " "
 
 
 def file_answerability(graph, S, case, question):
@@ -630,10 +634,9 @@ def file_answerability(graph, S, case, question):
     tenures = core.run_async(read_tenures(graph, case))
     parts = [case["subject"], *(S["src"].pages.get(page, "") for page in case["by_source"])]
     parts += [f'{t["object"]} {t["props"].get("relation") or ""}' for t in tenures]
-    words = lambda value: " " + " ".join(re.findall(r"\w+", value.casefold())) + " "
-    text = words(" ".join(parts))
+    text = squash(" ".join(parts))
     terms = [t for t in report.terms if t.term.strip()]
-    missing = [t.term for t in terms if t.status not in SCHEMA_COVER and not t.term.isdigit() and words(t.term) not in text]
+    missing = [t.term for t in terms if t.status not in SCHEMA_COVER and not t.term.isdigit() and squash(t.term) not in text]
     verdict = "not_answerable" if terms and len(missing) == len(terms) else "partial" if missing else "answerable"
     return {"verdict": verdict, "missing": missing}
 
@@ -666,6 +669,5 @@ def ask(case_id, question, as_of=None):
     verified = core.quote_checker(S["src"].pages)
     records = [dict(e, n=i + 1) for i, e in ((i, make_entry(t, case, verified)) for i, t in enumerate(tenures)) if e]
     usage = [parse_usage, answer_usage]
-    case["spent"]["inp"] += sum(u["inp"] for u in usage)
-    case["spent"]["out"] += sum(u["out"] for u in usage)
+    charge(case, usage)
     return core.reply(started, usage, case_id=case["id"], answer=core.ROLE_UNSETTLED if abstained else answer, abstained=abstained, cannot_answer=False, missing_terms=missing, answerability=answerability, records=records, why=why, parse=parsed)

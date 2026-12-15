@@ -68,6 +68,14 @@ screen_limiter = Limiter(SCREEN_LIMIT)
 case_limiter = Limiter(CASE_LIMIT)
 
 
+EXACT_LIMITERS = {"/api/ask": ask_limiter, "/api/sources": source_limiter, "/api/screen": screen_limiter}
+PREFIX_LIMITERS = (("/api/case/", case_limiter), ("/mcp", mcp_limiter))
+
+
+def limiter_for(path):
+    return EXACT_LIMITERS.get(path) or next((limiter for prefix, limiter in PREFIX_LIMITERS if path.startswith(prefix)), None)
+
+
 def client_ip(request):
     if TRUST_PROXY:
         forwarded = request.headers.get("x-forwarded-for", "")
@@ -144,20 +152,11 @@ app = FastAPI(title="Dossier", docs_url="/api/docs", openapi_url="/api/openapi.j
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
     path = request.url.path
-    limiter = None
-    if path == "/api/ask" and request.method == "POST":
-        limiter = ask_limiter
-    elif path == "/api/sources" and request.method == "POST":
-        limiter = source_limiter
-    elif path == "/api/screen" and request.method == "POST":
-        limiter = screen_limiter
-    elif path.startswith("/api/case/") and request.method == "POST":
-        limiter = case_limiter
-    elif path.startswith("/mcp") and request.method == "POST":
-        limiter = mcp_limiter
+    posting = request.method == "POST"
+    limiter = limiter_for(path) if posting else None
     if limiter is not None and not limiter.allow(client_ip(request)):
         return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429, headers={"Retry-After": "60"})
-    if path == "/api/case/document/file" and request.method == "POST":
+    if posting and path == "/api/case/document/file":
         length = request.headers.get("content-length", "")
         if not length.isdigit():
             return JSONResponse({"detail": "The upload must say how large it is."}, status_code=411)
