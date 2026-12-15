@@ -1,0 +1,13 @@
+name: keep-warm
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: curl -sf -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 180 https://dossier-kyc.onrender.com/api/health
