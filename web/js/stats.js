@@ -35,7 +35,7 @@ export const headlineArm = (bench) => {
 
 export const baselineArms = (bench) => bench.arms.filter((arm) => BASELINE.test(arm.key) && measured(arm));
 
-export const strongestBaseline = (bench) => baselineArms(bench).reduce((best, arm) => (!best || arm.accuracy > best.accuracy ? arm : best), null);
+const strongestBaseline = (bench) => baselineArms(bench).reduce((best, arm) => (!best || arm.accuracy > best.accuracy ? arm : best), null);
 
 export const versus = (bench) => {
   const ours = headlineArm(bench);

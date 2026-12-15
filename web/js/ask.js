@@ -1,9 +1,7 @@
-import { h, clear, showError, todayLocal } from './dom.js';
-import { api, withRetry, LIMITS } from './api.js';
-import { createRunner, labeled, copyButton, recordList, rangeText, splitRole, stampUtc, meterLine, quoteBlock, sourceLine } from './evidence.js';
+import { h, clear, showError, todayLocal, fmt } from './dom.js';
+import { api, withRetry, loadExamples, isAbort, LIMITS } from './api.js';
+import { createRunner, labeled, copyButton, recordList, rangeText, splitRole, stampUtc, meterLine, quoteBlock, sourceLine, evidenceLines, ANSWER_STAGES, DISCLAIMER } from './evidence.js';
 
-const ASK_STAGES = ['Searching the graph', 'Reading the linked page', 'Writing the answer'];
-const DISCLAIMER = 'This note assists analyst review. It is not a decision.';
 const MAX_CHAINS = 4;
 const MAX_EXAMPLES = 3;
 const TIMELINE_VISIBLE = 8;
@@ -21,8 +19,6 @@ const KINDS = {
     hint: 'Questions that need several news articles from late 2023.',
   },
 };
-
-const examplesCache = {};
 
 const recKey = (rec) => [rec.source_id, rec.text, rec.start, rec.end].join('|');
 
@@ -137,7 +133,7 @@ const askNote = (res, ctx) => {
     `Result: ${res.abstained ? `no answer. ${res.answer}` : res.answer}`,
   ];
   if (rec) {
-    lines.push(`Record: ${rec.text}, ${rangeText(rec)}`, `Evidence: "${rec.quote}" (${rec.quote_verified ? 'found in the source' : 'not found in the source'})`, `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ', added by hand in this demo'}`);
+    lines.push(...evidenceLines(rec));
   }
   lines.push(DISCLAIMER);
   return lines.join('\n');
@@ -177,7 +173,7 @@ const loadCover = async (name, ctx, signal) => {
     const data = await fetchEntity(name, 'role', signal, ctx.asOf);
     return new Set((data.records || []).map(recKey));
   } catch (error) {
-    if (error.name === 'AbortError') throw error;
+    if (isAbort(error)) throw error;
     return new Set();
   }
 };
@@ -186,13 +182,12 @@ const paintTimeline = async (res, ctx, hosts, signal) => {
   const name = subjectOf(res);
   if (!name) return;
   try {
-    const data = await fetchEntity(name, ctx.kind, signal);
-    const cover = await loadCover(name, ctx, signal);
+    const [data, cover] = await Promise.all([fetchEntity(name, ctx.kind, signal), loadCover(name, ctx, signal)]);
     const records = res.records || [];
     clear(hosts.timeline).append(timelineBlock(name, data.records || [], cover, ctx.asOf));
     if (cover.size) clear(hosts.records).append(recordsBlock(records, cover, res.path || []));
   } catch (error) {
-    if (error.name !== 'AbortError') clear(hosts.timeline).append(h('p', { class: 'muted', text: 'The timeline could not be loaded.' }));
+    if (!isAbort(error)) clear(hosts.timeline).append(h('p', { class: 'muted', text: 'The timeline could not be loaded.' }));
   }
 };
 
@@ -217,11 +212,6 @@ const buildAskForm = () => {
   return { form, kind, question, date, hint, count, error, submit };
 };
 
-const loadExamples = async (kind) => {
-  if (!examplesCache[kind]) examplesCache[kind] = await api(`/api/examples?kind=${kind}`);
-  return examplesCache[kind];
-};
-
 const exampleButton = (example, fill) => h('button', { class: 'btn btn--quiet ak-example', type: 'button', text: example.question, onclick: () => fill(example) });
 
 const fillExamples = async (host, kind, fill) => {
@@ -239,7 +229,7 @@ export function mountAsk(container) {
   const resultHost = h('div', { class: 'lk-result-host' });
   const examples = h('div', { class: 'ak-examples' });
   const ui = buildAskForm();
-  const runner = createRunner({ host: resultHost, errorBox: ui.error, labels: ASK_STAGES, trigger: ui.submit });
+  const runner = createRunner({ host: resultHost, errorBox: ui.error, labels: ANSWER_STAGES, trigger: ui.submit });
   let timelineAbort = null;
 
   const renderAsk = (res, ctx) => {
@@ -277,7 +267,7 @@ export function mountAsk(container) {
   };
 
   const countChars = () => {
-    ui.count.textContent = `${ui.question.value.length.toLocaleString('en-US')} / ${LIMITS.question.toLocaleString('en-US')}`;
+    ui.count.textContent = `${fmt.int(ui.question.value.length)} / ${fmt.int(LIMITS.question)}`;
   };
 
   const setKind = () => {

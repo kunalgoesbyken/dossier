@@ -1,11 +1,9 @@
-import { h, clear, announce, setBusy, showError, todayLocal, safeHref } from './dom.js';
-import { api, withRetry, friendly, LIMITS } from './api.js';
-import { createRunner, labeled, copyButton, recordList, rangeText, stampUtc, meterLine } from './evidence.js';
+import { h, clear, announce, setBusy, showError, todayLocal, safeHref, fmt } from './dom.js';
+import { api, withRetry, friendly, isAbort, LIMITS } from './api.js';
+import { createRunner, labeled, copyButton, recordList, rangeText, stampUtc, meterLine, evidenceLines, ANSWER_STAGES, DISCLAIMER } from './evidence.js';
 
 const NO_MATCH = 'No match found. That does not mean none exists.';
-const DISCLAIMER = 'This note assists analyst review. It is not a decision.';
 const DATE_FORM = /^\d{4}-\d{2}-\d{2}$/;
-const LOOKUP_STAGES = ['Searching the graph', 'Reading the linked page', 'Writing the answer'];
 const SOURCE_STAGES = ['Reading the text', 'Matching names to the graph', 'Saving the roles'];
 const CHANGES_STAGES = ['Checking the graph'];
 const MAX_NAMES = 24;
@@ -33,11 +31,6 @@ const matchLine = (res) => {
   const wiki = res.origin === 'wikipedia' && res.fetched && safeHref(res.fetched.url);
   if (wiki) return h('p', { class: 'lk-match muted' }, 'Matched from Wikipedia: ', h('a', { href: wiki, target: '_blank', rel: 'noopener noreferrer', text: res.fetched.title }), typed);
   return h('p', { class: 'lk-match muted' }, `In the graph.${typed || ''}`);
-};
-
-const evidenceLines = (rec) => {
-  const status = rec.quote_verified ? 'found in the source' : 'not found in the source';
-  return [`Record: ${rec.text}, ${rangeText(rec)}`, `Evidence: "${rec.quote}" (${status})`, `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ', added by hand in this demo'}`];
 };
 
 const lookupNote = (res) => {
@@ -253,7 +246,7 @@ const buildBatch = () => {
         progress.textContent = `Looking up ${index + 1} of ${state.rows.length}: waiting ${seconds} s for the rate limit`;
       });
     } catch (error) {
-      if (error.name === 'AbortError') throw error;
+      if (isAbort(error)) throw error;
       row.error = friendly(error);
     }
     row.state = 'done';
@@ -367,7 +360,7 @@ const buildSource = ({ lookUpName }) => {
   const run = createRunner({ host: result, errorBox: error, labels: SOURCE_STAGES, trigger: submit });
   const changesRun = createRunner({ host: changesHost, errorBox: changesError, labels: CHANGES_STAGES, trigger: submit });
   const updateCount = () => {
-    count.textContent = `${text.value.length.toLocaleString('en-US')} / ${LIMITS.text.toLocaleString('en-US')} characters`;
+    count.textContent = `${fmt.int(text.value.length)} / ${fmt.int(LIMITS.text)} characters`;
     showError(error, '');
   };
   const showChanges = (subject, since) =>
@@ -418,7 +411,7 @@ const buildSource = ({ lookUpName }) => {
     const body = text.value.trim();
     if (!name) return rejectInput(title, 'Add the name first.', error);
     if (!body) return rejectInput(text, 'Paste the text first.', error);
-    if (body.length > LIMITS.text) return rejectInput(text, `Keep the text under ${LIMITS.text.toLocaleString('en-US')} characters.`, error);
+    if (body.length > LIMITS.text) return rejectInput(text, `Keep the text under ${fmt.int(LIMITS.text)} characters.`, error);
     changesRun.cancel();
     run.start((signal) => withRetry(() => api('/api/sources', { method: 'POST', body: { title: name, text: body }, signal }), { signal }), renderSource);
   });
@@ -454,7 +447,7 @@ const buildMore = (tools) => {
 export function mountLookup(container) {
   const resultHost = h('div', { class: 'lk-result-host' });
   const lookupForm = buildLookupForm((name, asOf) => runLookup(name, asOf));
-  const runner = createRunner({ host: resultHost, errorBox: lookupForm.error, labels: LOOKUP_STAGES, trigger: lookupForm.submit });
+  const runner = createRunner({ host: resultHost, errorBox: lookupForm.error, labels: ANSWER_STAGES, trigger: lookupForm.submit });
   const runLookup = (name, asOf) => runner.start((signal, onWait) => screenCall(name, asOf, signal, onWait), renderLookup);
   const examples = h('div', { class: 'lk-examples', hidden: true });
   const batch = buildBatch();

@@ -12,7 +12,7 @@ const RETRY_WINDOW_MS = 60000;
 const DEFAULT_WAIT_S = 5;
 const RETRYABLE = new Set([409, 429]);
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, code, message, retryAfter = 0) {
     super(message);
     this.name = "ApiError";
@@ -42,12 +42,14 @@ const requestInit = ({ method, body, signal }) => {
   };
 };
 
+export const isAbort = (error) => error?.name === "AbortError";
+
 export const api = async (path, { method = "GET", body, signal } = {}) => {
   let res;
   try {
     res = await fetch(path, requestInit({ method, body, signal }));
   } catch (error) {
-    if (error.name === "AbortError") throw error;
+    if (isAbort(error)) throw error;
     throw new ApiError(0, "network", "The server could not be reached.");
   }
   if (res.ok) return res.json();
@@ -55,7 +57,7 @@ export const api = async (path, { method = "GET", body, signal } = {}) => {
   throw new ApiError(res.status, String(res.status), detail || res.statusText, Number(res.headers.get("retry-after")) || 0);
 };
 
-const sleep = (ms, signal) =>
+export const sleep = (ms, signal) =>
   new Promise((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener(
@@ -87,6 +89,21 @@ export const withRetry = async (fn, { onWait, signal } = {}) => {
       await countdown(wait, onWait, signal);
     }
   }
+};
+
+const examples = new Map();
+
+export const loadExamples = (kind) => {
+  if (!examples.has(kind)) {
+    examples.set(
+      kind,
+      api(`/api/examples?kind=${kind}`).catch((error) => {
+        examples.delete(kind);
+        throw error;
+      })
+    );
+  }
+  return examples.get(kind);
 };
 
 const FRIENDLY = {

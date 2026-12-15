@@ -1,9 +1,11 @@
 import { h, clear, announce, setBusy, showError, startClock, reveal, safeHref, copyText, fmt } from './dom.js';
-import { friendly } from './api.js';
+import { friendly, isAbort } from './api.js';
 
 const STAGE_STEP_MS = 3000;
 const SLOW_MS = 20000;
 const COPIED_MS = 1800;
+export const ANSWER_STAGES = ['Searching the graph', 'Reading the linked page', 'Writing the answer'];
+export const DISCLAIMER = 'This note assists analyst review. It is not a decision.';
 const PLAIN_RELATION = { 'position held': '', 'member of sports team': 'member of' };
 
 export const rangeText = (rec) => {
@@ -48,7 +50,7 @@ export const copyButton = (label, getText, className = 'btn btn--sm') => {
   return button;
 };
 
-export const sourceLink = (rec) => {
+const sourceLink = (rec) => {
   const href = rec.source_url && safeHref(rec.source_url);
   return href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer', text: rec.source_title }) : h('span', { text: rec.source_title });
 };
@@ -73,7 +75,7 @@ export const sourceLine = (rec) => {
   );
 };
 
-export const recordItem = (rec, { covers = false } = {}) => {
+const recordItem = (rec, { covers = false } = {}) => {
   const { relation, role } = splitRole(rec.text);
   return h(
     'li',
@@ -92,6 +94,12 @@ export const recordItem = (rec, { covers = false } = {}) => {
 };
 
 export const recordList = (records, { covers } = {}) => h('ol', { class: 'rule-list lk-recs' }, records.map((rec) => recordItem(rec, { covers: covers ? covers(rec) : false })));
+
+export const evidenceLines = (rec) => [
+  `Record: ${rec.text}, ${rangeText(rec)}`,
+  `Evidence: "${rec.quote}" (${rec.quote_verified ? 'found in the source' : 'not found in the source'})`,
+  `Source: ${rec.source_title}${rec.source_url ? `, ${rec.source_url}` : ', added by hand in this demo'}`,
+];
 
 export const meterLine = (res) => {
   const used = res.tokens_in > 0 || res.tokens_out > 0;
@@ -157,7 +165,7 @@ export const createRunner = ({ host, errorBox, labels, trigger }) => {
 
   const showFailure = (error, run, retry) => {
     clear(host);
-    if (error.name === 'AbortError') showError(errorBox, 'Cancelled. Nothing was changed.', retry);
+    if (isAbort(error)) showError(errorBox, 'Cancelled. Nothing was changed.', retry);
     else showError(errorBox, friendly(error), retry);
     finish(run);
   };

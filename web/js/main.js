@@ -15,6 +15,7 @@ const tabIds = PANELS.map(([name]) => name);
 
 const tabOf = (name) => document.getElementById(`tab-${name}`);
 const panelOf = (name) => document.getElementById(`panel-${name}`);
+const scrollToApp = () => document.getElementById("app").scrollIntoView();
 
 function selectTab(name, { focus = false, remember = true } = {}) {
   tabIds.forEach((id) => {
@@ -49,12 +50,12 @@ function openFromHash() {
   const name = HASH_TO_TAB[location.hash.slice(1)];
   if (!name) return;
   selectTab(name, { remember: false });
-  document.getElementById("app").scrollIntoView();
+  scrollToApp();
 }
 
 function openPanel(name, eventName, detail) {
   selectTab(name);
-  document.getElementById("app").scrollIntoView();
+  scrollToApp();
   requestAnimationFrame(() => document.dispatchEvent(new CustomEvent(eventName, { detail })));
 }
 
